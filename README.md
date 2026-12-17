@@ -90,12 +90,28 @@ membranebuilder report patch.pdb --lipids POPC \
     --chiral-center POPC C2 O21 C1 C3
 ```
 
-Build the finished system:
+Build the finished system, and the inputs to equilibrate it:
 
 ```
-membranebuilder build relaxed_patch.pdb --size 900 \
-    --protein channel.pdb --protein-z -2 -o system.pdb
+membranebuilder build relax/npt.gro --size 900 \
+    --protein channel.pdb --protein-z -2 -o system.pdb \
+    --prepare-run system/ --relaxation relax/
 ```
+
+`system/` then holds the tiled membrane, the lipid topologies the patch was
+relaxed with, the mdp files and a script. The script puts the protein through
+pdb2gmx, adds the membrane to the topology pdb2gmx wrote, joins the two
+coordinate files in the order the topology gives, solvates, adds counterions,
+and equilibrates with the protein restrained and then released. Nothing in it
+has to be assembled by hand, which matters more than it sounds: a GROMACS
+topology is a list of molecule counts, and grompp pairs it with the coordinates
+by position alone, so a membrane whose molecule list is written out by hand is
+one transposition away from being simulated as a different membrane.
+
+The patch's own water and counterions are left behind when it is tiled. The box
+grows taller to hold the protein, so the water has to be topped up either way,
+and leaving it out gives a molecule list anyone can read. Pass `--keep-solvent`
+to tile them too.
 
 ## What it reports
 
@@ -125,7 +141,7 @@ the only expensive step, and it is paid once per composition.
   ring, an aromatic side chain). A patch built at 80 Å² and relaxed is unlikely
   to have one, but it is not ruled out.
 - It does not solvate or add ions. `gmx solvate` and `gmx genion` do that, and
-  the script written by `--prepare-relaxation` calls them.
+  the scripts written by `--prepare-relaxation` and `--prepare-run` call them.
 - It does not orient the protein. A membrane protein structure comes already
   oriented along the membrane normal, and guessing a new orientation would be
   worse than letting you give one with `--protein-z`.

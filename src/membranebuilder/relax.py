@@ -353,6 +353,7 @@ def prepare_relaxation(
             groups=groups,
             taus="1.0 1.0",
             refs=f"{temperature:g} {temperature:g}",
+            define="",
         )
     )
     (directory / "compress_wet.mdp").write_text(
@@ -370,6 +371,7 @@ def prepare_relaxation(
             groups=groups,
             taus="1.0 1.0",
             refs=f"{temperature:g} {temperature:g}",
+            define="",
         )
     )
 

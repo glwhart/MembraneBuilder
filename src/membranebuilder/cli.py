@@ -43,13 +43,11 @@ def cmd_patch(args) -> int:
 
 
 def cmd_build(args) -> int:
-    relaxed = structure_module.read_pdb(args.patch) if args.patch.endswith(".pdb") else None
-    if relaxed is None:
-        raise SystemExit("the patch must be a .pdb file with a CRYST1 box")
+    relaxed = structure_module.read(args.patch)
     if relaxed.box is None:
-        raise SystemExit(f"{args.patch} has no CRYST1 line, so its periodic box is unknown")
+        raise SystemExit(f"{args.patch} gives no periodic box, so it cannot be tiled")
 
-    system, report = assemble.build_system(
+    protein, membrane, box, report = assemble.build_parts(
         relaxed,
         size_x=args.size,
         size_y=args.size,
@@ -57,9 +55,41 @@ def cmd_build(args) -> int:
         protein_z_shift=args.protein_z,
         protein_cutoff=args.protein_cutoff,
         water_thickness=args.water,
+        keep_solvent=args.keep_solvent,
     )
+    parts = [membrane] if protein is None else [protein, membrane]
+    system = structure_module.concatenate(parts, box=box)
     structure_module.write(args.output, system, remark="membrane built by membranebuilder")
     print(report)
+
+    if args.prepare_run:
+        from . import production
+
+        directory = production.prepare_production(
+            args.prepare_run, membrane, protein, relaxation=args.relaxation,
+            temperature=args.temperature, salt_molar=args.salt,
+        )
+        print(f"GROMACS inputs written to {directory}; run run.sh there")
+    return 0
+
+
+def cmd_merge(args) -> int:
+    """Join coordinate files end to end, keeping the order given.
+
+    The order is the whole point: it has to be the order the topology lists the
+    molecules in, because grompp pairs the two by position and nothing else.
+    The box comes from the last file, which is the membrane, since that is what
+    set the system's size.
+    """
+    parts = [structure_module.read(path) for path in args.inputs]
+    box = next((p.box for p in reversed(parts) if p.box is not None), None)
+    if box is None:
+        raise SystemExit("none of the inputs gives a periodic box")
+    joined = structure_module.concatenate(parts, box=box)
+    structure_module.write(args.output, joined, remark="joined by membranebuilder")
+    counts = ", ".join(f"{len(p)} atoms from {Path(path).name}"
+                       for path, p in zip(args.inputs, parts))
+    print(f"{len(joined)} atoms: {counts}")
     return 0
 
 
@@ -165,8 +195,21 @@ def main(argv=None) -> int:
     b.add_argument("--protein-z", type=float, default=0.0, help="move the protein along z, angstroms")
     b.add_argument("--protein-cutoff", type=float, default=2.4, help="remove lipids closer than this to the protein")
     b.add_argument("--water", type=float, default=20.0, help="water left above and below the protein")
+    b.add_argument("--keep-solvent", action="store_true",
+                   help="tile the patch's water and ions too, instead of solvating afresh")
+    b.add_argument("--prepare-run", metavar="DIR",
+                   help="also write the topology, mdp files and script to equilibrate the system")
+    b.add_argument("--relaxation", metavar="DIR",
+                   help="the directory the patch was relaxed in, which holds the lipid topologies")
+    b.add_argument("--temperature", type=float, default=303.15)
+    b.add_argument("--salt", type=float, default=0.15, help="bulk salt, molar")
     b.add_argument("-o", "--output", default="system.pdb")
     b.set_defaults(func=cmd_build)
+
+    m = sub.add_parser("merge", help="join coordinate files end to end, in the order given")
+    m.add_argument("inputs", nargs="+")
+    m.add_argument("-o", "--output", required=True)
+    m.set_defaults(func=cmd_merge)
 
     sh = sub.add_parser("shrink", help="move whole molecules closer in the plane")
     sh.add_argument("structure")

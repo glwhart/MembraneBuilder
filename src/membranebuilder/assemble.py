@@ -169,7 +169,27 @@ def closest_approach(membrane: Structure, protein: Structure) -> float:
     return float(tree.query(a)[0].min())
 
 
-def build_system(
+SOLVENT = ("SOL", "HOH", "TIP3", "WAT", "POT", "CLA", "SOD", "NA", "CL", "K", "MG", "CAL")
+
+
+def drop_solvent(patch: Structure, names=SOLVENT) -> Structure:
+    """Leave only the lipids, so the tiled membrane can carry a topology.
+
+    The relaxed patch comes back from GROMACS with its water and counterions in
+    it.  Tiling those too would put a block of water between every pair of lipid
+    blocks in the molecule list, and the box grows taller for the protein
+    anyway, so the water would have to be topped up.  Taking it out here leaves
+    one run of each species, which is a topology anyone can read, and `gmx
+    solvate` puts the water back in one step.  What the equilibration bought is
+    the lipids, and they are what is kept.
+    """
+    keep = ~np.isin(patch.resname, list(names))
+    out = patch[keep]
+    out.box = None if patch.box is None else patch.box.copy()
+    return out
+
+
+def build_parts(
     patch: Structure,
     *,
     size_x: float,
@@ -178,8 +198,17 @@ def build_system(
     protein_z_shift: float = 0.0,
     protein_cutoff: float = 2.4,
     water_thickness: float | None = None,
-) -> tuple[Structure, SystemReport]:
-    """Tile the patch to the requested size and put the protein in it."""
+    keep_solvent: bool = False,
+) -> tuple[Structure | None, Structure, np.ndarray, SystemReport]:
+    """Tile and carve, keeping the protein and the membrane apart.
+
+    The two are returned separately because they reach GROMACS by different
+    routes: the protein through pdb2gmx, which gives it hydrogens and a
+    topology, and the membrane through the lipid topologies the patch was
+    relaxed with.  Only after pdb2gmx has run do they become one file.
+    """
+    if not keep_solvent:
+        patch = drop_solvent(patch)
     nx, ny = tiles_for_size(patch, size_x, size_y)
     membrane = tile(patch, nx, ny)
     box = membrane.box.copy()
@@ -206,11 +235,10 @@ def build_system(
         membrane = membrane.with_box(box)
         membrane, removed = carve(membrane, protein, cutoff=protein_cutoff)
         approach = closest_approach(membrane, protein)
-        system = concatenate([protein, membrane], box=box)
     else:
         removed = 0
         approach = float("inf")
-        system = membrane.with_box(box)
+        membrane = membrane.with_box(box)
 
     # The closest-contact number is measured among the lipids. The protein's
     # own geometry comes from its file and is not touched, and its bonded atoms
@@ -218,14 +246,22 @@ def build_system(
     # report a bond as a clash.
     from .patch import min_heavy_distance
 
+    n_atoms = len(membrane) + (0 if protein is None else len(protein))
     report = SystemReport(
         box=box,
         tiles=(nx, ny),
         n_lipids_before=patch.n_residues * nx * ny,
         n_lipids_removed=removed,
         n_lipids=patch.n_residues * nx * ny - removed,
-        n_atoms=len(system),
+        n_atoms=n_atoms,
         closest_lipid_to_protein=approach,
         min_lipid_distance=min_heavy_distance(membrane, clash_ceiling=4.0),
     )
-    return system, report
+    return protein, membrane, box, report
+
+
+def build_system(patch: Structure, **kwargs) -> tuple[Structure, SystemReport]:
+    """Tile the patch to the requested size and put the protein in it."""
+    protein, membrane, box, report = build_parts(patch, **kwargs)
+    parts = [membrane] if protein is None else [protein, membrane]
+    return concatenate(parts, box=box), report

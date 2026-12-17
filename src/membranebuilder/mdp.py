@@ -55,7 +55,7 @@ nstxout-compressed      = 0
 
 EQUILIBRATE_NVT = (
     """; warm the solvated patch at fixed volume
-integrator              = md
+{define}integrator              = md
 dt                      = 0.001
 nsteps                  = {steps}
 tcoupl                  = v-rescale
@@ -79,7 +79,7 @@ nstxout-compressed      = 5000
 # area at the end is a result of this run, not a setting anywhere.
 EQUILIBRATE_NPT = (
     """; the run that sets the area per lipid
-integrator              = md
+{define}integrator              = md
 dt                      = 0.002
 nsteps                  = {steps}
 tcoupl                  = v-rescale
