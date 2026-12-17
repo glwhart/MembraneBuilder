@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .structure import Structure
+from .structure import Structure, make_whole
 
 
 def shrink(structure: Structure, factor: float) -> Structure:
@@ -40,6 +40,7 @@ def shrink(structure: Structure, factor: float) -> Structure:
     if structure.box is None:
         raise ValueError("the structure has no box")
 
+    structure = make_whole(structure)
     coord = structure.coord.copy()
     starts = structure.residue_start
     ends = np.append(starts[1:], len(structure))
@@ -97,6 +98,7 @@ def strip_core_water(
     on each side so that water properly in the headgroup region is kept.  Whole
     molecules go, never single atoms.
     """
+    structure = make_whole(structure)
     lipid_resnames = set(lipid_resnames)
     water_resnames = set(water_resnames)
 

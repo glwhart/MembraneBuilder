@@ -478,3 +478,39 @@ def read(path) -> Structure:
     if path.endswith(".gro"):
         return read_gro(path)
     return read_pdb(path)
+
+
+def make_whole(structure: "Structure") -> "Structure":
+    """Reassemble molecules that the periodic box cut in half.
+
+    GROMACS writes coordinates wrapped into the box atom by atom, so a lipid
+    sitting on a boundary comes back as a piece at one edge and a piece at the
+    other.  Anything that uses a molecule's center must put it back together
+    first: the center of a cut molecule lands in the middle of the box, nowhere
+    near either piece.  Moving a lipid by that center drives it into whatever
+    is really there, which raises the Lennard-Jones energy to the point where
+    the run cannot start.
+
+    Each atom is brought to its nearest periodic image of the first atom of its
+    residue.  That is exact as long as no molecule is longer than half the box,
+    which holds for a lipid in any box worth simulating.
+    """
+    if structure.box is None:
+        raise ValueError("the structure has no box, so molecules cannot be made whole")
+    starts = structure.residue_start
+    if len(starts) == 0:
+        return structure
+    reference = structure.coord[starts][structure.residue_index]
+    delta = structure.coord - reference
+    delta -= structure.box * np.round(delta / structure.box)
+    return Structure(
+        coord=reference + delta,
+        name=structure.name,
+        resname=structure.resname,
+        chain=structure.chain,
+        resid=structure.resid,
+        icode=structure.icode,
+        element=structure.element,
+        record=structure.record,
+        box=structure.box.copy(),
+    )

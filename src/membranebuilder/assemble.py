@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.spatial import cKDTree
 
-from .structure import Structure, concatenate, read_pdb
+from .structure import Structure, concatenate, make_whole, read_pdb
 
 
 @dataclass
@@ -56,6 +56,9 @@ def tile(patch: Structure, nx: int, ny: int) -> Structure:
         raise ValueError("the patch has no box, so it cannot be tiled")
     if nx < 1 or ny < 1:
         raise ValueError("the number of copies must be at least one")
+    # A patch that came back from a simulation has molecules cut by the box.
+    # Copying it in that state would scatter half-lipids through the membrane.
+    patch = make_whole(patch)
     if nx == 1 and ny == 1:
         return patch
 

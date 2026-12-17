@@ -115,3 +115,41 @@ def test_the_leaflets_can_differ(popc, popc_path):
     assert names_upper == {"POPC"}
     assert names_lower == {"POPE"}
     assert report.counts == {"POPC": len(upper), "POPE": len(lower)}
+
+
+def test_a_molecule_cut_by_the_box_is_put_back_before_it_is_moved(small_patch):
+    """The failure that stopped the first cluster run.
+
+    GROMACS writes coordinates wrapped atom by atom, so a lipid on a boundary
+    comes back in two pieces.  Its center then lands in the middle of the box,
+    and compressing by that center drives it into whatever is really there.
+    """
+    from membranebuilder import make_whole, shrink
+
+    patch, _ = small_patch
+    box = patch.box
+
+    # Wrap atom by atom, the way GROMACS does.
+    coord = patch.coord.copy()
+    coord[:, :2] = np.mod(coord[:, :2], box[:2])
+    wrapped = type(patch)(
+        coord=coord, name=patch.name, resname=patch.resname, chain=patch.chain,
+        resid=patch.resid, icode=patch.icode, element=patch.element,
+        record=patch.record, box=box.copy(),
+    )
+    starts = wrapped.residue_start
+    ends = np.append(starts[1:], len(wrapped))
+    spans = np.array([np.ptp(wrapped.coord[b:e, :2], axis=0).max() for b, e in zip(starts, ends)])
+    assert (spans > 0.4 * box[0]).any(), "the test did not manage to cut any molecule"
+
+    whole = make_whole(wrapped)
+    starts = whole.residue_start
+    ends = np.append(starts[1:], len(whole))
+    spans = np.array([np.ptp(whole.coord[b:e, :2], axis=0).max() for b, e in zip(starts, ends)])
+    assert spans.max() < 0.4 * box[0], "a molecule is still in pieces"
+
+    # And shrinking the cut structure must give the same answer as shrinking
+    # the whole one, which is what make_whole inside shrink buys.
+    from membranebuilder.patch import min_heavy_distance
+
+    assert min_heavy_distance(shrink(wrapped, 0.97), clash_ceiling=4.0) > 1.0

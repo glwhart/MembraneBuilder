@@ -20,7 +20,7 @@ from .assemble import SystemReport, build_system, carve, tile, tiles_for_size
 from .lipid import LipidTemplate, load_lipid
 from .patch import PatchReport, build_patch, min_heavy_distance
 from .relax import prepare_relaxation
-from .structure import (Structure, concatenate, read, read_gro, read_pdb, write,
+from .structure import (Structure, concatenate, make_whole, read, read_gro, read_pdb, write,
                         write_gro, write_pdb)
 
 __all__ = [
@@ -36,6 +36,7 @@ __all__ = [
     "describe",
     "handedness",
     "load_lipid",
+    "make_whole",
     "min_heavy_distance",
     "prepare_relaxation",
     "read",
