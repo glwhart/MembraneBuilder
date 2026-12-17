@@ -52,11 +52,15 @@ GPU="{gpu_flags}"
 
 cd "$SLURM_SUBMIT_DIR"
 
-echo "== 1. topology for one lipid =="
-# pdb2gmx wants the directory name without its .ff suffix.
-$GMX pdb2gmx -f one_lipid.pdb -ff {force_field_name} -water tip3p -ter no \
-    -o one.gro -p one.top -i posre_one.itp
-python3 make_itp.py one.top {lipid}.itp {lipid}
+echo "== 1. a topology for each lipid in the patch =="
+# pdb2gmx wants the directory name without its .ff suffix.  Each species gets
+# its own topology, built from the same template the patch was built from, so
+# a mixture needs no more work than a single component.
+for lip in {lipid_list}; do
+    $GMX pdb2gmx -f "${{lip}}_template.pdb" -ff {force_field_name} -water tip3p -ter no \
+        -o "one_${{lip}}.gro" -p "one_${{lip}}.top" -i "posre_${{lip}}.itp"
+    python3 make_itp.py "one_${{lip}}.top" "${{lip}}.itp" "$lip"
+done
 python3 write_top.py
 
 echo "== 2. minimize the dry patch =="
@@ -76,7 +80,7 @@ while read -r factor area phase; do
     if [ "$phase" = wet ] && [ "$wet" = no ]; then
         echo "-- solvating before stage $stage (at about $area A^2 per lipid)"
         $GMX solvate -cp "$current" -cs spc216.gro -p topol.top -o solv_raw.gro
-        $MB strip-core-water solv_raw.gro -o solvated.gro --lipids {lipid} \
+        $MB strip-core-water solv_raw.gro -o solvated.gro --lipids {lipid_list} \
             --topology topol.top --margin 4
         current=solvated.gro
         wet=yes
@@ -89,12 +93,13 @@ while read -r factor area phase; do
     $MB shrink "$current" --factor "$factor" -o "s${{stage}}_in.gro"
 
     if [ "$wet" = yes ]; then
-        echo q | $GMX make_ndx -f "s${{stage}}_in.gro" -o "ndx${{stage}}.ndx"
+        $GMX select -s "s${{stage}}_in.gro" -on "ndx${{stage}}.ndx" \
+            -select '"MEMB" not resname SOL POT CLA SOD' '"SOLV" resname SOL POT CLA SOD' 
         $GMX grompp -f compress_wet.mdp -c "s${{stage}}_in.gro" -p topol.top \
             -n "ndx${{stage}}.ndx" -o "s${{stage}}.tpr" -maxwarn 5
         $GMX mdrun -deffnm "s${{stage}}" -ntmpi 1 -ntomp {cpus} $GPU
         # Water can still find a gap while the bilayer is closing.
-        $MB strip-core-water "s${{stage}}.gro" -o "s${{stage}}_clean.gro" --lipids {lipid} \
+        $MB strip-core-water "s${{stage}}.gro" -o "s${{stage}}_clean.gro" --lipids {lipid_list} \
             --topology topol.top --margin 4
         current="s${{stage}}_clean.gro"
     else
@@ -103,25 +108,42 @@ while read -r factor area phase; do
         $GMX mdrun -deffnm "s${{stage}}" -ntmpi 1 -ntomp {cpus}
         current="s${{stage}}.gro"
     fi
-    $MB report "$current" --lipids {lipid}
+    $MB report "$current" --lipids {lipid_list}
 done < stages.txt
 cp "$current" compressed.gro
 
 if [ "$wet" = no ]; then
     echo "== 4. solvate, and take out any water that reached the core =="
     $GMX solvate -cp compressed.gro -cs spc216.gro -p topol.top -o solv_raw.gro
-    $MB strip-core-water solv_raw.gro -o solvated.gro --lipids {lipid} \
+    $MB strip-core-water solv_raw.gro -o solvated.gro --lipids {lipid_list} \
         --topology topol.top --margin 4
 else
     echo "== 4. already solvated =="
     cp compressed.gro solvated.gro
 fi
 
-echo "== 5. minimize, warm, then let the area go =="
+echo "== 5. counterions, if the lipids carry a charge =="
+# A bilayer with an anionic lipid in it, which is what a bacterial inner
+# membrane is, has a net charge, and Ewald summation of a charged box puts a
+# uniform background in instead.  Replace water with counterions rather than
+# let that happen.  For a neutral composition genion finds nothing to do.
+$GMX grompp -f minimize.mdp -c solvated.gro -p topol.top -o ions.tpr -maxwarn 5
+echo SOL | $GMX genion -s ions.tpr -o neutral.gro -p topol.top \
+    -neutral -conc {salt_molar} -pname {cation} -nname {anion}
+if [ -s neutral.gro ]; then
+    cp neutral.gro solvated.gro
+fi
+
+echo "== 6. minimize, warm, then let the area go =="
 $GMX grompp -f minimize.mdp -c solvated.gro -p topol.top -o em1.tpr -maxwarn 5
 $GMX mdrun -deffnm em1 -ntmpi 1 -ntomp {cpus}
 
-echo q | $GMX make_ndx -f em1.gro -o index.ndx
+# Two thermostat groups that between them hold every atom: the bilayer, and
+# the water with whatever counterions went in with it.  Naming the lipid
+# species here would leave the ions out of both, and grompp stops when an atom
+# belongs to no group.
+$GMX select -s em1.gro -on index.ndx \
+    -select '"MEMB" not resname SOL POT CLA SOD' '"SOLV" resname SOL POT CLA SOD' 
 
 $GMX grompp -f nvt.mdp -c em1.gro -p topol.top -n index.ndx -o nvt.tpr -maxwarn 5
 $GMX mdrun -deffnm nvt -ntmpi 1 -ntomp {cpus} $GPU
@@ -129,8 +151,8 @@ $GMX mdrun -deffnm nvt -ntmpi 1 -ntomp {cpus} $GPU
 $GMX grompp -f npt.mdp -c nvt.gro -t nvt.cpt -p topol.top -n index.ndx -o npt.tpr -maxwarn 5
 $GMX mdrun -deffnm npt -ntmpi 1 -ntomp {cpus} $GPU
 
-echo "== 6. what came out =="
-$MB report npt.gro --lipids {lipid} --chiral-center {chiral}
+echo "== 7. what came out =="
+$MB report npt.gro --lipids {lipid_list} --chiral-center {chiral}
 echo "The relaxed patch is npt.gro."
 """
 
@@ -225,6 +247,10 @@ def prepare_relaxation(
     extra_sbatch: str = "",
     gpu_flags: str = "",
     chiral: str = "POPC C2 O21 C1 C3",
+    templates: dict[str, str] | None = None,
+    cation: str = "POT",
+    anion: str = "CLA",
+    salt_molar: float = 0.15,
 ) -> Path:
     """Write the directory for the relaxation of one patch.
 
@@ -244,6 +270,16 @@ def prepare_relaxation(
     directory.mkdir(parents=True, exist_ok=True)
     lipid = sorted(counts)[0]
 
+    # pdb2gmx needs one copy of each species on its own.  Write them here, under
+    # the names the run script looks for, so the run directory is self-contained
+    # and nothing has to be remembered about where a template came from.
+    if templates:
+        for name in sorted(counts):
+            if name not in templates:
+                raise ValueError(f"no template given for {name}")
+            source = Path(templates[name]).read_text()
+            (directory / f"{name}_template.pdb").write_text(source)
+
     write_gro(directory / "patch.gro", patch, title="bilayer patch, before relaxation")
     write_pdb(directory / "patch.pdb", patch, remark="bilayer patch, before relaxation")
 
@@ -258,7 +294,7 @@ def prepare_relaxation(
         "\n".join(f"{name} {number}" for name, number in sorted(counts.items())) + "\n"
     )
 
-    groups = f"{lipid} Water"
+    groups = "MEMB SOLV"
     (directory / "minimize.mdp").write_text(mdp.MINIMIZE)
     (directory / "compress.mdp").write_text(
         mdp.COMPRESS.format(
@@ -312,8 +348,12 @@ def prepare_relaxation(
             force_field=force_field,
             force_field_name=force_field[:-3] if force_field.endswith('.ff') else force_field,
             lipid=lipid,
+            lipid_list=" ".join(sorted(counts)),
             gpu_flags=gpu_flags,
             chiral=chiral,
+            cation=cation,
+            anion=anion,
+            salt_molar=f"{salt_molar:g}",
         )
     )
     os.chmod(script, 0o755)
