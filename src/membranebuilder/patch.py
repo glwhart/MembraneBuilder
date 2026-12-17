@@ -27,6 +27,10 @@ from .structure import Structure
 
 # Heavy atoms closer than this (angstroms) count as overlapping.
 DEFAULT_CLASH = 2.0
+# And no two atoms at all, hydrogens included, may come this close.  A pair at
+# a few tenths of an angstrom carries a Lennard-Jones energy that minimization
+# cannot always walk back from.
+DEFAULT_CLASH_HYDROGEN = 1.5
 
 
 @dataclass
@@ -38,6 +42,7 @@ class PatchReport:
     n_lipids: int
     area_per_lipid: float
     min_heavy_distance: float
+    min_atom_distance: float
     sites_left_empty: int
     passes_used: int
     extra: dict = field(default_factory=dict)
@@ -49,6 +54,7 @@ class PatchReport:
             f"{self.n_lipids} lipids ({composition}), "
             f"{self.area_per_lipid:.1f} A^2 per lipid before relaxation, "
             f"closest heavy-atom pair {self.min_heavy_distance:.2f} A, "
+            f"closest pair of any atoms {self.min_atom_distance:.2f} A, "
             f"{self.sites_left_empty} sites left empty, {self.passes_used} passes"
         )
 
@@ -119,7 +125,7 @@ def _wrap(coord: np.ndarray, box: np.ndarray) -> np.ndarray:
     return wrapped
 
 
-def build_patch(
+def _build_once(
     templates: list[LipidTemplate],
     ratios: list[float],
     *,
@@ -129,13 +135,14 @@ def build_patch(
     midplane_gap: float = 2.0,
     water_thickness: float = 20.0,
     clash: float = DEFAULT_CLASH,
+    clash_hydrogen: float = DEFAULT_CLASH_HYDROGEN,
     lower_ratios: list[float] | None = None,
     jitter: float = 0.15,
     max_passes: int = 40,
-    tries_per_lipid: int = 12,
+    tries_per_lipid: int = 25,
     seed: int = 0,
 ) -> tuple[Structure, PatchReport]:
-    """Build one periodic bilayer patch with no overlapping heavy atoms.
+    """One attempt at a patch, at exactly the area per lipid asked for.
 
     Parameters
     ----------
@@ -148,6 +155,9 @@ def build_patch(
     water_thickness : how much empty z to leave on each side of the bilayer for
         water, which is added later by `gmx solvate`.
     clash : heavy-atom distance below which two lipids count as overlapping.
+    clash_hydrogen : the same for all atoms, hydrogens included.  Two hydrogens
+        can pass within a fraction of an angstrom while every heavy atom stays
+        clear, and that pair is enough to stop an energy minimization.
     lower_ratios : the composition of the lower leaflet, if it differs from the
         upper one.  A plasma membrane and a bacterial inner membrane are both
         asymmetric, so the two leaflets are allowed to differ; leaving this out
@@ -200,19 +210,37 @@ def build_patch(
     heavy_flag = np.concatenate([plan[i][1].atoms.heavy for i in range(len(plan))])
     alive = np.ones(len(plan), dtype=bool)
 
+    # Two distances, not one.  Heavy atoms have to keep `clash` apart, which is
+    # the usual criterion for a built membrane.  But a hydrogen sticking out of
+    # one lipid can pass within a fraction of an angstrom of another while
+    # every heavy atom stays clear, and the Lennard-Jones energy of a pair that
+    # close is enormous: minimization may fail outright, and grompp will warn.
+    # So every atom, hydrogen included, also has to keep `clash_hydrogen`.
+    def offenders(positions, alive_now):
+        """Pairs of lipids that are too close, by either rule."""
+        found = []
+        for mask_flag, cutoff in ((heavy_flag, clash), (None, clash_hydrogen)):
+            keep = alive_now[atom_lipid] if mask_flag is None else alive_now[atom_lipid] & mask_flag
+            tree_here = cKDTree(_wrap(positions[keep], box), boxsize=box)
+            pairs_here = tree_here.query_pairs(cutoff, output_type="ndarray")
+            owner_here = atom_lipid[keep]
+            if len(pairs_here):
+                bad = owner_here[pairs_here]
+                found.append(bad[bad[:, 0] != bad[:, 1]])
+        return (np.concatenate(found) if found else np.zeros((0, 2), dtype=int))
+
     passes = 0
     for passes in range(1, max_passes + 1):
         stacked = np.concatenate([coords[i] for i in range(len(plan))])
-        keep = alive[atom_lipid] & heavy_flag
-        tree = cKDTree(_wrap(stacked[keep], box), boxsize=box)
-        pairs = tree.query_pairs(clash, output_type="ndarray")
-        if len(pairs) == 0:
-            break
-        owner = atom_lipid[keep]
-        bad_pairs = owner[pairs]
-        bad_pairs = bad_pairs[bad_pairs[:, 0] != bad_pairs[:, 1]]
+        bad_pairs = offenders(stacked, alive)
         if len(bad_pairs) == 0:
             break
+
+        keep_all = alive[atom_lipid]
+        tree = cKDTree(_wrap(stacked[keep_all], box), boxsize=box)
+        owner = atom_lipid[keep_all]
+        is_heavy = heavy_flag[keep_all]
+
         # Move the lipid with the larger index of each clashing pair; the other
         # one stays, so a chain of clashes unwinds instead of circling.
         movers = np.unique(bad_pairs.max(axis=1))
@@ -222,15 +250,10 @@ def build_patch(
             best = None
             for _ in range(tries_per_lipid):
                 trial = _draw(template, site, leaflet, midplane_gap, step_x, step_y, jitter, rng)
-                near = tree.query_ball_point(_wrap(trial[mask], box), clash)
-                hit = False
-                for neighbors in near:
-                    if neighbors and np.any(owner[np.asarray(neighbors, dtype=int)] != index):
-                        hit = True
-                        break
-                if not hit:
-                    best = trial
-                    break
+                if _touches(trial, mask, tree, owner, is_heavy, index, box, clash, clash_hydrogen):
+                    continue
+                best = trial
+                break
             if best is None:
                 alive[index] = False
             else:
@@ -295,11 +318,34 @@ def build_patch(
         n_lipids=int(alive.sum()),
         area_per_lipid=2.0 * box_x * box_y / max(1, int(alive.sum())),
         min_heavy_distance=min_heavy_distance(patch, clash_ceiling=clash),
+        min_atom_distance=min_heavy_distance(patch, clash_ceiling=clash_hydrogen, heavy_only=False),
         sites_left_empty=int((~alive).sum()),
         passes_used=passes,
         extra={"lattice": (nx, ny), "step": (step_x, step_y), "midplane_gap": midplane_gap},
     )
     return patch, report
+
+
+def _touches(trial, heavy_mask, tree, owner, is_heavy, index, box, clash, clash_hydrogen) -> bool:
+    """Would this placement break either distance rule against what is there?"""
+    for positions, is_heavy_trial, cutoff in (
+        (trial[heavy_mask], True, clash),
+        (trial, False, clash_hydrogen),
+    ):
+        for hit in tree.query_ball_point(_wrap(positions, box), cutoff):
+            if not hit:
+                continue
+            hit = np.asarray(hit, dtype=int)
+            other = hit[owner[hit] != index]
+            if len(other) == 0:
+                continue
+            if is_heavy_trial:
+                # Heavy against heavy only; the all-atom pass covers the rest.
+                if np.any(is_heavy[other]):
+                    return True
+            else:
+                return True
+    return False
 
 
 def _draw(template: LipidTemplate, site: np.ndarray, leaflet: str, midplane_gap: float,
@@ -316,13 +362,15 @@ def _draw(template: LipidTemplate, site: np.ndarray, leaflet: str, midplane_gap:
     )
 
 
-def min_heavy_distance(structure: Structure, *, clash_ceiling: float = 6.0) -> float:
-    """The closest heavy-atom pair on different residues, honoring the box.
+def min_heavy_distance(structure: Structure, *, clash_ceiling: float = 6.0,
+                       heavy_only: bool = True) -> float:
+    """The closest pair on different residues, honoring the box.
 
-    Returns `clash_ceiling` when no pair is closer than that, so the search
-    stays cheap for a large system.
+    Hydrogens are left out unless `heavy_only` is False.  Returns
+    `clash_ceiling` when no pair is closer than that, so the search stays cheap
+    for a large system.
     """
-    heavy = structure.heavy
+    heavy = structure.heavy if heavy_only else np.ones(len(structure), dtype=bool)
     coord = structure.coord[heavy]
     residue = structure.residue_index[heavy]
     if structure.box is None:
@@ -339,3 +387,45 @@ def min_heavy_distance(structure: Structure, *, clash_ceiling: float = 6.0) -> f
     if structure.box is not None:
         delta -= structure.box * np.round(delta / structure.box)
     return float(np.sqrt((delta ** 2).sum(axis=1)).min())
+
+
+def build_patch(
+    templates: list[LipidTemplate],
+    ratios: list[float],
+    *,
+    area_per_lipid: float = 80.0,
+    fill_every_site: bool = True,
+    max_attempts: int = 8,
+    **kwargs,
+) -> tuple[Structure, PatchReport]:
+    """Build a patch in which every site is filled and nothing overlaps.
+
+    A lipid template is one rigid conformer, so below some area per lipid a
+    fraction of the sites cannot be filled without an overlap, however many
+    orientations are tried.  Rather than leave vacancies, or silently accept
+    atoms on top of each other, the builder backs off: it tries the area asked
+    for, and if any site is left empty it opens the lattice by five percent and
+    tries again, until the patch is full.  The area it settled on is in the
+    report.
+
+    Starting sparser costs nothing in the end, because the equilibration run
+    compresses the patch to its own area per lipid regardless of where it
+    started.  What a vacancy would cost is a hole in the bilayer that has to
+    close before the membrane means anything.
+
+    Pass `fill_every_site=False` to take the first attempt whatever it gives.
+    """
+    attempt_area = float(area_per_lipid)
+    last = None
+    for attempt in range(max_attempts):
+        patch, report = _build_once(templates, ratios, area_per_lipid=attempt_area, **kwargs)
+        last = (patch, report)
+        if not fill_every_site or report.sites_left_empty == 0:
+            report.extra["area_requested"] = area_per_lipid
+            report.extra["attempts"] = attempt + 1
+            return patch, report
+        attempt_area *= 1.05
+    patch, report = last
+    report.extra["area_requested"] = area_per_lipid
+    report.extra["attempts"] = max_attempts
+    return patch, report

@@ -1,16 +1,22 @@
-"""Inputs for the one equilibration run the method needs.
+"""Inputs for the runs that turn a built patch into a membrane.
 
-The patch is built with more room than a membrane has, so it has to be let go
-under lateral pressure before it is copied.  That run is what gives the
-finished membrane its area per lipid, its thickness and its tail order, and it
-is the reason the method can claim those properties at all: they are measured
-on the patch, not asserted.
+Nothing here runs GROMACS.  It writes a directory holding the patch, the mdp
+files, a topology and a script, so the work can go to a cluster and so every
+setting can be read and checked rather than buried in a call.
 
-Nothing here runs GROMACS.  It writes the files a GROMACS run needs and a
-script that calls it, so the run can go to a cluster and so the settings can be
-read and checked.  The topology is written as a skeleton: this package does not
-generate force-field parameters, and a lipid topology has to come from the
-force field the user intends to simulate with.
+The protocol has four parts.
+
+1. Energy minimization of the dry patch.
+2. A staged compression: the patch is built sparse so that nothing overlaps,
+   and whole lipids are moved closer a few percent of the area at a time, each
+   step followed by a short run that lets the tails tilt and interdigitate at
+   the new area.  This happens dry, because a bilayer at 95 square angstroms
+   per lipid has gaps a water molecule fits through, and water in the
+   hydrophobic core takes a very long time to leave.
+3. Solvation, with any water that still ended up in the core removed.
+4. A short run at fixed volume and then a long one with semiisotropic pressure
+   coupling.  That last run is what sets the area per lipid, and the value it
+   reaches is the number the method stands on.
 """
 
 from __future__ import annotations
@@ -18,131 +24,150 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import numpy as np
+
+from . import mdp
+from .compress import stages
 from .structure import Structure, write_gro, write_pdb
 
-MINIMIZE = """; steepest-descent minimization of the freshly built patch
-integrator              = steep
-emtol                   = 100.0
-emstep                  = 0.01
-nsteps                  = 50000
-cutoff-scheme           = Verlet
-coulombtype             = PME
-rcoulomb                = 1.2
-rvdw                    = 1.2
-vdw-modifier            = force-switch
-rvdw-switch             = 1.0
-pbc                     = xyz
-"""
-
-EQUILIBRATE_NVT = """; short run at fixed volume to warm the patch up
-integrator              = md
-dt                      = 0.001
-nsteps                  = 125000          ; 125 ps
-cutoff-scheme           = Verlet
-coulombtype             = PME
-rcoulomb                = 1.2
-rvdw                    = 1.2
-vdw-modifier            = force-switch
-rvdw-switch             = 1.0
-constraints             = h-bonds
-constraint-algorithm    = LINCS
-tcoupl                  = v-rescale
-tc-grps                 = MEMB SOLV
-tau-t                   = 1.0 1.0
-ref-t                   = {temperature} {temperature}
-pcoupl                  = no
-gen-vel                 = yes
-gen-temp                = {temperature}
-gen-seed                = {seed}
-pbc                     = xyz
-nstxout-compressed      = 5000
-"""
-
-EQUILIBRATE_NPT = """; the run that sets the area per lipid
-; The box is free to shrink in the plane while the pressure normal to the
-; membrane is held, which is what semiisotropic coupling means.  The patch was
-; built with more area than a membrane has, so this run pulls it in; the area
-; per lipid at the end is a result, not a setting.
-integrator              = md
-dt                      = 0.002
-nsteps                  = {steps}
-cutoff-scheme           = Verlet
-coulombtype             = PME
-rcoulomb                = 1.2
-rvdw                    = 1.2
-vdw-modifier            = force-switch
-rvdw-switch             = 1.0
-constraints             = h-bonds
-constraint-algorithm    = LINCS
-tcoupl                  = v-rescale
-tc-grps                 = MEMB SOLV
-tau-t                   = 1.0 1.0
-ref-t                   = {temperature} {temperature}
-pcoupl                  = C-rescale
-pcoupltype              = semiisotropic
-tau-p                   = 5.0
-ref-p                   = 1.0 1.0
-compressibility         = 4.5e-5 4.5e-5
-pbc                     = xyz
-nstxout-compressed      = 5000
-"""
-
-RUN_SCRIPT = """#!/usr/bin/env bash
-# Equilibrate the bilayer patch.  Run this once per lipid composition; every
-# membrane built from this patch inherits the result.
-#
-# Before running, put a topology for each lipid in this directory and list it
-# in topol.top where the file says so.  This package does not make force-field
-# parameters.
+RUN_SCRIPT = r"""#!/bin/bash -l
+#SBATCH --job-name={job_name}
+#SBATCH --time={walltime}
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task={cpus}
+#SBATCH --mem={memory}
+{extra_sbatch}
+#SBATCH --output=slurm-%j.out
 set -euo pipefail
 
-GMX=${{GMX:-gmx}}
+module load {gromacs_module}
+module load {python_module}
+export GMXLIB="$PWD"
+export PYTHONPATH="$PWD/mbsrc:${{PYTHONPATH:-}}"
+export OMP_NUM_THREADS={cpus}
+MB="python3 -m membranebuilder.cli"
+GMX="gmx"
 
-"$GMX" editconf -f patch.gro -o boxed.gro -box {box_x:.4f} {box_y:.4f} {box_z:.4f}
-"$GMX" solvate -cp boxed.gro -cs spc216.gro -p topol.top -o solvated.gro
+cd "$SLURM_SUBMIT_DIR"
 
-"$GMX" grompp -f minimize.mdp -c solvated.gro -p topol.top -o em.tpr -maxwarn 2
-"$GMX" mdrun -deffnm em
+echo "== 1. topology for one lipid =="
+# pdb2gmx wants the directory name without its .ff suffix.
+$GMX pdb2gmx -f one_lipid.pdb -ff {force_field_name} -water tip3p -ter no \
+    -o one.gro -p one.top -i posre_one.itp
+python3 make_itp.py one.top {lipid}.itp {lipid}
+python3 write_top.py
 
-"$GMX" grompp -f nvt.mdp -c em.gro -p topol.top -n index.ndx -o nvt.tpr -maxwarn 2
-"$GMX" mdrun -deffnm nvt
+echo "== 2. minimize the dry patch =="
+$GMX grompp -f minimize.mdp -c patch.gro -p topol.top -o em0.tpr -maxwarn 5
+$GMX mdrun -deffnm em0 -ntmpi 1 -ntomp {cpus}
 
-"$GMX" grompp -f npt.mdp -c nvt.gro -t nvt.cpt -p topol.top -n index.ndx -o npt.tpr -maxwarn 2
-"$GMX" mdrun -deffnm npt
+echo "== 3. staged compression, dry =="
+current=em0.gro
+stage=0
+for factor in $(cat factors.txt); do
+    stage=$((stage + 1))
+    echo "-- stage $stage, factor $factor"
+    $MB shrink "$current" --factor "$factor" -o "stage${{stage}}_in.gro"
+    $GMX grompp -f compress.mdp -c "stage${{stage}}_in.gro" -p topol.top \
+        -o "stage${{stage}}.tpr" -maxwarn 5
+    $GMX mdrun -deffnm "stage${{stage}}" -ntmpi 1 -ntomp {cpus}
+    current="stage${{stage}}.gro"
+    $MB report "$current" --lipids {lipid}
+done
+cp "$current" compressed.gro
 
-# The relaxed patch, with water removed, is what gets tiled.
-echo "The equilibrated patch is npt.gro."
-echo "Check the area per lipid before using it:"
-echo "  membranebuilder report npt.gro --lipids {lipid_names}"
+echo "== 4. solvate, and take out any water that reached the core =="
+$GMX solvate -cp compressed.gro -cs spc216.gro -p topol.top -o solvated_raw.gro
+$MB strip-core-water solvated_raw.gro -o solvated.gro --lipids {lipid} \
+    --topology topol.top --margin 4
+
+echo "== 5. minimize, warm, then let the area go =="
+$GMX grompp -f minimize.mdp -c solvated.gro -p topol.top -o em1.tpr -maxwarn 5
+$GMX mdrun -deffnm em1 -ntmpi 1 -ntomp {cpus}
+
+echo q | $GMX make_ndx -f em1.gro -o index.ndx
+
+$GMX grompp -f nvt.mdp -c em1.gro -p topol.top -n index.ndx -o nvt.tpr -maxwarn 5
+$GMX mdrun -deffnm nvt -ntmpi 1 -ntomp {cpus} {gpu_flags}
+
+$GMX grompp -f npt.mdp -c nvt.gro -t nvt.cpt -p topol.top -n index.ndx -o npt.tpr -maxwarn 5
+$GMX mdrun -deffnm npt -ntmpi 1 -ntomp {cpus} {gpu_flags}
+
+echo "== 6. what came out =="
+$GMX energy -f npt.edr -o box.xvg <<< "Box-X
+Box-Y
+Box-Z
+"
+$MB report npt.gro --lipids {lipid} --chiral-center {chiral}
+echo "The relaxed patch is npt.gro. Tile it with: membranebuilder build npt.gro --size ..."
 """
 
+MAKE_ITP = r'''"""Turn the topology pdb2gmx wrote for one lipid into an includable itp.
 
-def write_topology_skeleton(path, counts: dict[str, int], *, force_field: str = "charmm36.ff") -> None:
-    """Write a topol.top that names the molecules and their counts.
+Everything before [ moleculetype ] belongs to the force field and is already
+included by topol.top; everything from [ system ] on is the particular system
+pdb2gmx happened to be given.  What is left in between is the molecule.
+"""
+import sys
 
-    The include lines for the lipid topologies are left for the user, with a
-    comment saying so, because a lipid's parameters belong to the force field
-    being used and guessing them here would be the kind of silent default that
-    makes a simulation wrong without complaint.
-    """
-    lines = [
-        "; Topology for a bilayer patch built by membranebuilder.",
-        "; Add the include line for each lipid below before running grompp.",
-        "",
-        f'#include "{force_field}/forcefield.itp"',
-        "; #include \"path/to/<lipid>.itp\"   <- one line per lipid type",
-        f'#include "{force_field}/tip3p.itp"',
-        f'#include "{force_field}/ions.itp"',
-        "",
-        "[ system ]",
-        "bilayer patch",
-        "",
-        "[ molecules ]",
-    ]
-    for name, count in sorted(counts.items()):
-        lines.append(f"{name:<10s} {count:d}")
-    lines.append("; SOL and ions are appended by gmx solvate and gmx genion")
-    Path(path).write_text("\n".join(lines) + "\n")
+source, target, name = sys.argv[1], sys.argv[2], sys.argv[3]
+lines = open(source).read().splitlines()
+
+start = next(i for i, line in enumerate(lines) if line.strip().startswith("[ moleculetype ]"))
+# pdb2gmx puts the position-restraint block, the water and ion includes and
+# then [ system ] after the molecule. The molecule ends at the first of them.
+stop = next(
+    (
+        i
+        for i, line in enumerate(lines)
+        if i > start
+        and line.strip().startswith(("[ system ]", "#include", "#ifdef", "#ifndef"))
+    ),
+    len(lines),
+)
+body = lines[start:stop]
+
+# pdb2gmx names the molecule after the residue it found; make sure it is ours.
+for i, line in enumerate(body):
+    stripped = line.strip()
+    if stripped and not stripped.startswith((";", "[")):
+        parts = stripped.split()
+        if len(parts) == 2 and parts[1].isdigit():
+            body[i] = f"{name}    {parts[1]}"
+            break
+
+open(target, "w").write("\n".join(body).rstrip() + "\n")
+print(f"wrote {target}: {stop - start} lines")
+'''
+
+WRITE_TOP = r'''"""Write topol.top for the patch: the force field, the lipid, water, ions."""
+counts = {{}}
+for line in open("counts.txt"):
+    name, number = line.split()
+    counts[name] = int(number)
+
+lines = [
+    "; Topology for a bilayer patch built by membranebuilder.",
+    '#include "{force_field}/forcefield.itp"',
+]
+for name in sorted(counts):
+    lines.append(f'#include "{{name}}.itp"')
+lines += [
+    '#include "{force_field}/tip3p.itp"',
+    '#include "{force_field}/ions.itp"',
+    "",
+    "[ system ]",
+    "bilayer patch",
+    "",
+    "[ molecules ]",
+]
+for name in sorted(counts):
+    lines.append(f"{{name:<10s}} {{counts[name]:d}}")
+
+open("topol.top", "w").write("\n".join(lines) + "\n")
+print("wrote topol.top:", counts)
+'''
 
 
 def prepare_relaxation(
@@ -150,52 +175,103 @@ def prepare_relaxation(
     patch: Structure,
     counts: dict[str, int],
     *,
+    area_now: float,
+    area_target: float = 66.0,
     temperature: float = 303.15,
-    npt_steps: int = 5_000_000,
+    compress_ps: float = 200.0,
+    nvt_ps: float = 500.0,
+    npt_ns: float = 60.0,
+    area_step: float = 0.05,
     seed: int = 1,
-    force_field: str = "charmm36.ff",
+    force_field: str = "charmm36-jul2022.ff",
+    gromacs_module: str = "gromacs/2025.3_gpu_l40s_h200",
+    python_module: str = "python/3.12",
+    job_name: str = "patch-relax",
+    walltime: str = "24:00:00",
+    cpus: int = 8,
+    memory: str = "32G",
+    extra_sbatch: str = "",
+    gpu_flags: str = "",
+    chiral: str = "POPC C2 O21 C1 C3",
 ) -> Path:
-    """Write everything a GROMACS equilibration of the patch needs.
+    """Write the directory for the relaxation of one patch.
 
-    Returns the directory.  Run `run.sh` in it, on a cluster if you like; the
-    patch is small, so an equilibration of 10 ns is hours on a few cores, and
-    it is run once per composition.
+    `area_now` is the area per lipid the patch was built at and `area_target`
+    the density to compress it to before solvation.  The target only has to be
+    close: the run with the barostat sets the real value.
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
+    lipid = sorted(counts)[0]
 
     write_gro(directory / "patch.gro", patch, title="bilayer patch, before relaxation")
     write_pdb(directory / "patch.pdb", patch, remark="bilayer patch, before relaxation")
 
-    (directory / "minimize.mdp").write_text(MINIMIZE)
+    factors = stages(area_now, area_target, step=area_step)
+    (directory / "factors.txt").write_text("\n".join(f"{f:.6f}" for f in factors) + "\n")
+    (directory / "counts.txt").write_text(
+        "\n".join(f"{name} {number}" for name, number in sorted(counts.items())) + "\n"
+    )
+
+    groups = f"{lipid} Water"
+    (directory / "minimize.mdp").write_text(mdp.MINIMIZE)
+    (directory / "compress.mdp").write_text(
+        mdp.COMPRESS.format(
+            steps=int(round(compress_ps / 0.001)),
+            temperature=f"{temperature:g}",
+            seed=seed,
+            gen_vel="yes",
+        )
+    )
     (directory / "nvt.mdp").write_text(
-        EQUILIBRATE_NVT.format(temperature=f"{temperature:g}", seed=seed)
+        mdp.EQUILIBRATE_NVT.format(
+            steps=int(round(nvt_ps / 0.001)),
+            temperature=f"{temperature:g}",
+            seed=seed,
+            groups=groups,
+            taus="1.0 1.0",
+            refs=f"{temperature:g} {temperature:g}",
+        )
     )
     (directory / "npt.mdp").write_text(
-        EQUILIBRATE_NPT.format(temperature=f"{temperature:g}", steps=npt_steps)
+        mdp.EQUILIBRATE_NPT.format(
+            steps=int(round(npt_ns * 1000.0 / 0.002)),
+            temperature=f"{temperature:g}",
+            groups=groups,
+            taus="1.0 1.0",
+            refs=f"{temperature:g} {temperature:g}",
+        )
     )
-    write_topology_skeleton(directory / "topol.top", counts, force_field=force_field)
 
-    box = patch.box
+    (directory / "make_itp.py").write_text(MAKE_ITP)
+    (directory / "write_top.py").write_text(WRITE_TOP.format(force_field=force_field))
+
     script = directory / "run.sh"
     script.write_text(
         RUN_SCRIPT.format(
-            box_x=box[0] / 10.0,
-            box_y=box[1] / 10.0,
-            box_z=box[2] / 10.0,
-            lipid_names=" ".join(sorted(counts)),
+            job_name=job_name,
+            walltime=walltime,
+            cpus=cpus,
+            memory=memory,
+            extra_sbatch=extra_sbatch,
+            gromacs_module=gromacs_module,
+            python_module=python_module,
+            force_field=force_field,
+            force_field_name=force_field[:-3] if force_field.endswith('.ff') else force_field,
+            lipid=lipid,
+            gpu_flags=gpu_flags,
+            chiral=chiral,
         )
     )
     os.chmod(script, 0o755)
 
     (directory / "README.txt").write_text(
-        "Equilibration of a bilayer patch.\n\n"
-        "The patch here was built with more area per lipid than a membrane has, so that\n"
-        "no two atoms start on top of each other. The run in run.sh lets it shrink under\n"
-        "lateral pressure; npt.gro at the end is the patch to tile.\n\n"
-        "You must supply a topology for each lipid and add the include line to topol.top.\n"
-        "You also need an index.ndx with the groups MEMB and SOLV, for example\n"
-        "  gmx make_ndx -f em.gro -o index.ndx\n"
-        "and then combine the lipid groups into MEMB and water plus ions into SOLV.\n"
+        "Relaxation of a bilayer patch.\n\n"
+        f"The patch was built at {area_now:.1f} A^2 per lipid, sparse enough that no two\n"
+        f"atoms overlap. run.sh compresses it to about {area_target:.1f} A^2 in {len(factors)} dry\n"
+        "stages, moving whole lipids closer and letting them relax at each new area, then\n"
+        "solvates it and lets a barostat set the final area per lipid.\n\n"
+        "Submit with: sbatch run.sh\n"
+        "The answer is the area per lipid printed at the end, and npt.gro is the patch to tile.\n"
     )
     return directory

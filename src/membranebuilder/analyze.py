@@ -77,7 +77,10 @@ def describe(structure: Structure, lipid_resnames) -> MembraneReport:
     else:
         area = float(structure.box[0] * structure.box[1])
 
-    per_leaflet = max(1, max(len(upper), len(lower)))
+    # The area per lipid is the box area divided by the lipids in one leaflet.
+    # When the leaflets hold different numbers, as an asymmetric membrane does,
+    # the mean of the two is reported, which is what the box actually gives.
+    per_leaflet = max(1.0, 0.5 * (len(upper) + len(lower)))
     phosphorus = (structure.element == "P") & np.isin(structure.resname, list(lipid_resnames))
     separation = None
     if phosphorus.sum() >= 2:

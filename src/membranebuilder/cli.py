@@ -63,8 +63,68 @@ def cmd_build(args) -> int:
     return 0
 
 
+def cmd_shrink(args) -> int:
+    from . import compress
+
+    built = structure_module.read(args.structure)
+    before = float(built.box[0] * built.box[1])
+    out = compress.shrink(built, args.factor)
+    after = float(out.box[0] * out.box[1])
+    structure_module.write(args.output, out)
+    n = out.n_residues
+    print(
+        f"{n} molecules moved closer: box area {before:.0f} -> {after:.0f} A^2, "
+        f"{before / n * 2:.1f} -> {after / n * 2:.1f} A^2 per lipid"
+    )
+    return 0
+
+
+def cmd_stages(args) -> int:
+    from . import compress
+
+    for factor in compress.stages(args.frm, args.to, step=args.step):
+        print(f"{factor:.6f}")
+    return 0
+
+
+def cmd_strip_core_water(args) -> int:
+    from . import compress
+
+    built = structure_module.read(args.structure)
+    out, removed = compress.strip_core_water(built, args.lipids, margin=args.margin)
+    structure_module.write(args.output, out)
+    print(f"removed {removed} water molecules from the hydrophobic core")
+
+    if args.topology:
+        _rewrite_water_count(args.topology, out, args.lipids)
+    return 0
+
+
+def _rewrite_water_count(path, structure, lipid_resnames) -> None:
+    """Put the surviving water count back into topol.top.
+
+    The topology has to agree with the structure atom for atom or grompp stops,
+    and `gmx solvate` wrote the count before any water was removed.
+    """
+    water = {"SOL", "HOH", "TIP3", "WAT"}
+    residue = structure.residue_index
+    is_water = np.isin(structure.resname, list(water))
+    count = len(np.unique(residue[is_water]))
+
+    lines = Path(path).read_text().splitlines()
+    for i, line in enumerate(lines):
+        parts = line.split()
+        if len(parts) == 2 and parts[0] in water and parts[1].isdigit():
+            lines[i] = f"{parts[0]:<10s} {count:d}"
+            break
+    else:
+        lines.append(f"SOL        {count:d}")
+    Path(path).write_text("\n".join(lines) + "\n")
+    print(f"topology updated: {count} water molecules")
+
+
 def cmd_report(args) -> int:
-    built = structure_module.read_pdb(args.structure)
+    built = structure_module.read(args.structure)
     print(analyze.describe(built, args.lipids))
     if args.chiral_center:
         resname, center, *substituents = args.chiral_center
@@ -107,6 +167,27 @@ def main(argv=None) -> int:
     b.add_argument("--water", type=float, default=20.0, help="water left above and below the protein")
     b.add_argument("-o", "--output", default="system.pdb")
     b.set_defaults(func=cmd_build)
+
+    sh = sub.add_parser("shrink", help="move whole molecules closer in the plane")
+    sh.add_argument("structure")
+    sh.add_argument("--factor", type=float, required=True, help="length scale factor, below 1")
+    sh.add_argument("-o", "--output", required=True)
+    sh.set_defaults(func=cmd_shrink)
+
+    st = sub.add_parser("stages", help="print the shrink factors from one area per lipid to another")
+    st.add_argument("--from", dest="frm", type=float, required=True)
+    st.add_argument("--to", type=float, required=True)
+    st.add_argument("--step", type=float, default=0.05, help="most of the area taken off per stage")
+    st.set_defaults(func=cmd_stages)
+
+    sw = sub.add_parser("strip-core-water", help="remove water that solvate put inside the bilayer")
+    sw.add_argument("structure")
+    sw.add_argument("--lipids", nargs="+", required=True)
+    sw.add_argument("--margin", type=float, default=4.0,
+                    help="how far inside the phosphate planes the core starts, angstroms")
+    sw.add_argument("--topology", help="topol.top to correct the water count in")
+    sw.add_argument("-o", "--output", required=True)
+    sw.set_defaults(func=cmd_strip_core_water)
 
     r = sub.add_parser("report", help="measure a membrane")
     r.add_argument("structure")

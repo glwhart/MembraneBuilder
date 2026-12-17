@@ -15,11 +15,13 @@ built from that patch inherits the result.
 """
 
 from .analyze import MembraneReport, describe, handedness
+from .compress import shrink, stages
 from .assemble import SystemReport, build_system, carve, tile, tiles_for_size
 from .lipid import LipidTemplate, load_lipid
 from .patch import PatchReport, build_patch, min_heavy_distance
 from .relax import prepare_relaxation
-from .structure import Structure, concatenate, read_pdb, write, write_gro, write_pdb
+from .structure import (Structure, concatenate, read, read_gro, read_pdb, write,
+                        write_gro, write_pdb)
 
 __all__ = [
     "LipidTemplate",
@@ -36,7 +38,11 @@ __all__ = [
     "load_lipid",
     "min_heavy_distance",
     "prepare_relaxation",
+    "read",
+    "read_gro",
     "read_pdb",
+    "shrink",
+    "stages",
     "tile",
     "tiles_for_size",
     "write",

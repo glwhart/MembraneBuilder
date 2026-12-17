@@ -434,3 +434,47 @@ def write(path, structure: Structure, **kwargs) -> None:
         write_pdb(path, structure, **{k: v for k, v in kwargs.items() if k == "remark"})
     else:
         raise ValueError(f"unknown output format: {path}")
+
+
+def read_gro(path) -> Structure:
+    """Read a GROMACS .gro file, converting nanometers to angstroms.
+
+    The format is fixed-width after the first two lines: five columns for the
+    residue number, five for the residue name, five for the atom name, five for
+    the serial, then three coordinates of eight columns each.
+    """
+    with open(path) as handle:
+        lines = handle.read().splitlines()
+    n = int(lines[1])
+    body = lines[2 : 2 + n]
+    coord = np.empty((n, 3), dtype=float)
+    name = np.empty(n, dtype=object)
+    resname = np.empty(n, dtype=object)
+    resid = np.empty(n, dtype=np.int64)
+    for i, line in enumerate(body):
+        resid[i] = int(line[0:5])
+        resname[i] = line[5:10].strip()
+        name[i] = line[10:15].strip()
+        coord[i] = (float(line[20:28]), float(line[28:36]), float(line[36:44]))
+    coord *= 10.0
+    box = np.asarray([float(v) for v in lines[2 + n].split()[:3]], dtype=float) * 10.0
+    element = np.asarray([_guess_element(f" {a:<3s}"[:4], r) for a, r in zip(name, resname)], dtype=object)
+    return Structure(
+        coord=coord,
+        name=name,
+        resname=resname,
+        chain=np.asarray(["A"] * n, dtype=object),
+        resid=resid,
+        icode=np.asarray([""] * n, dtype=object),
+        element=element,
+        record=np.asarray(["ATOM"] * n, dtype=object),
+        box=box,
+    )
+
+
+def read(path) -> Structure:
+    """Read by the file's extension."""
+    path = str(path)
+    if path.endswith(".gro"):
+        return read_gro(path)
+    return read_pdb(path)
