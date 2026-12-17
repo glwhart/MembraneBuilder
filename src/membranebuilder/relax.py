@@ -48,6 +48,7 @@ export PYTHONPATH="$PWD/mbsrc:${{PYTHONPATH:-}}"
 export OMP_NUM_THREADS={cpus}
 MB="python3 -m membranebuilder.cli"
 GMX="gmx"
+GPU="{gpu_flags}"
 
 cd "$SLURM_SUBMIT_DIR"
 
@@ -62,25 +63,59 @@ echo "== 2. minimize the dry patch =="
 $GMX grompp -f minimize.mdp -c patch.gro -p topol.top -o em0.tpr -maxwarn 5
 $GMX mdrun -deffnm em0 -ntmpi 1 -ntomp {cpus}
 
-echo "== 3. staged compression, dry =="
+echo "== 3. compression, in stages =="
+# stages.txt holds one line per stage: shrink factor, the area per lipid it
+# leaves, and whether that stage runs with water present.  A dry stage is for
+# a bilayer still open enough that water would reach its core; a wet stage
+# holds the area we set and lets the barostat find the thickness.
 current=em0.gro
+wet=no
 stage=0
-for factor in $(cat factors.txt); do
+while read -r factor area phase; do
     stage=$((stage + 1))
-    echo "-- stage $stage, factor $factor"
-    $MB shrink "$current" --factor "$factor" -o "stage${{stage}}_in.gro"
-    $GMX grompp -f compress.mdp -c "stage${{stage}}_in.gro" -p topol.top \
-        -o "stage${{stage}}.tpr" -maxwarn 5
-    $GMX mdrun -deffnm "stage${{stage}}" -ntmpi 1 -ntomp {cpus}
-    current="stage${{stage}}.gro"
+    if [ "$phase" = wet ] && [ "$wet" = no ]; then
+        echo "-- solvating before stage $stage (at about $area A^2 per lipid)"
+        $GMX solvate -cp "$current" -cs spc216.gro -p topol.top -o solv_raw.gro
+        $MB strip-core-water solv_raw.gro -o solvated.gro --lipids {lipid} \
+            --topology topol.top --margin 4
+        current=solvated.gro
+        wet=yes
+        $GMX grompp -f minimize.mdp -c "$current" -p topol.top -o em_wet.tpr -maxwarn 5
+        $GMX mdrun -deffnm em_wet -ntmpi 1 -ntomp {cpus}
+        current=em_wet.gro
+    fi
+
+    echo "-- stage $stage, factor $factor, to about $area A^2 per lipid ($phase)"
+    $MB shrink "$current" --factor "$factor" -o "s${{stage}}_in.gro"
+
+    if [ "$wet" = yes ]; then
+        echo q | $GMX make_ndx -f "s${{stage}}_in.gro" -o "ndx${{stage}}.ndx"
+        $GMX grompp -f compress_wet.mdp -c "s${{stage}}_in.gro" -p topol.top \
+            -n "ndx${{stage}}.ndx" -o "s${{stage}}.tpr" -maxwarn 5
+        $GMX mdrun -deffnm "s${{stage}}" -ntmpi 1 -ntomp {cpus} $GPU
+        # Water can still find a gap while the bilayer is closing.
+        $MB strip-core-water "s${{stage}}.gro" -o "s${{stage}}_clean.gro" --lipids {lipid} \
+            --topology topol.top --margin 4
+        current="s${{stage}}_clean.gro"
+    else
+        $GMX grompp -f compress.mdp -c "s${{stage}}_in.gro" -p topol.top \
+            -o "s${{stage}}.tpr" -maxwarn 5
+        $GMX mdrun -deffnm "s${{stage}}" -ntmpi 1 -ntomp {cpus}
+        current="s${{stage}}.gro"
+    fi
     $MB report "$current" --lipids {lipid}
-done
+done < stages.txt
 cp "$current" compressed.gro
 
-echo "== 4. solvate, and take out any water that reached the core =="
-$GMX solvate -cp compressed.gro -cs spc216.gro -p topol.top -o solvated_raw.gro
-$MB strip-core-water solvated_raw.gro -o solvated.gro --lipids {lipid} \
-    --topology topol.top --margin 4
+if [ "$wet" = no ]; then
+    echo "== 4. solvate, and take out any water that reached the core =="
+    $GMX solvate -cp compressed.gro -cs spc216.gro -p topol.top -o solv_raw.gro
+    $MB strip-core-water solv_raw.gro -o solvated.gro --lipids {lipid} \
+        --topology topol.top --margin 4
+else
+    echo "== 4. already solvated =="
+    cp compressed.gro solvated.gro
+fi
 
 echo "== 5. minimize, warm, then let the area go =="
 $GMX grompp -f minimize.mdp -c solvated.gro -p topol.top -o em1.tpr -maxwarn 5
@@ -89,18 +124,14 @@ $GMX mdrun -deffnm em1 -ntmpi 1 -ntomp {cpus}
 echo q | $GMX make_ndx -f em1.gro -o index.ndx
 
 $GMX grompp -f nvt.mdp -c em1.gro -p topol.top -n index.ndx -o nvt.tpr -maxwarn 5
-$GMX mdrun -deffnm nvt -ntmpi 1 -ntomp {cpus} {gpu_flags}
+$GMX mdrun -deffnm nvt -ntmpi 1 -ntomp {cpus} $GPU
 
 $GMX grompp -f npt.mdp -c nvt.gro -t nvt.cpt -p topol.top -n index.ndx -o npt.tpr -maxwarn 5
-$GMX mdrun -deffnm npt -ntmpi 1 -ntomp {cpus} {gpu_flags}
+$GMX mdrun -deffnm npt -ntmpi 1 -ntomp {cpus} $GPU
 
 echo "== 6. what came out =="
-$GMX energy -f npt.edr -o box.xvg <<< "Box-X
-Box-Y
-Box-Z
-"
 $MB report npt.gro --lipids {lipid} --chiral-center {chiral}
-echo "The relaxed patch is npt.gro. Tile it with: membranebuilder build npt.gro --size ..."
+echo "The relaxed patch is npt.gro."
 """
 
 MAKE_ITP = r'''"""Turn the topology pdb2gmx wrote for one lipid into an includable itp.
@@ -177,6 +208,7 @@ def prepare_relaxation(
     *,
     area_now: float,
     area_target: float = 66.0,
+    wet_from_area: float | None = 75.0,
     temperature: float = 303.15,
     compress_ps: float = 200.0,
     nvt_ps: float = 500.0,
@@ -197,8 +229,16 @@ def prepare_relaxation(
     """Write the directory for the relaxation of one patch.
 
     `area_now` is the area per lipid the patch was built at and `area_target`
-    the density to compress it to before solvation.  The target only has to be
-    close: the run with the barostat sets the real value.
+    the density to compress at the end of the staged part.  The target only has
+    to be close: the run with the barostat sets the real value.
+
+    `wet_from_area` decides when water joins.  Stages above it run dry, which
+    is what a bilayer open enough to leak needs; at or below it the patch is
+    solvated and the rest of the compression runs with water present, so the
+    headgroups are hydrated and the leaflets cannot slide into each other.
+    Setting it to the starting area solvates immediately; setting it to None
+    keeps the patch dry until the staged part is over.  The three settings are
+    the three ways of doing this, and they differ only in this one number.
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
@@ -208,7 +248,12 @@ def prepare_relaxation(
     write_pdb(directory / "patch.pdb", patch, remark="bilayer patch, before relaxation")
 
     factors = stages(area_now, area_target, step=area_step)
-    (directory / "factors.txt").write_text("\n".join(f"{f:.6f}" for f in factors) + "\n")
+    rows, area = [], area_now
+    for factor in factors:
+        area *= factor ** 2
+        phase = "dry" if (wet_from_area is None or area > wet_from_area) else "wet"
+        rows.append(f"{factor:.6f} {area:.1f} {phase}")
+    (directory / "stages.txt").write_text("\n".join(rows) + "\n")
     (directory / "counts.txt").write_text(
         "\n".join(f"{name} {number}" for name, number in sorted(counts.items())) + "\n"
     )
@@ -231,6 +276,14 @@ def prepare_relaxation(
             groups=groups,
             taus="1.0 1.0",
             refs=f"{temperature:g} {temperature:g}",
+        )
+    )
+    (directory / "compress_wet.mdp").write_text(
+        mdp.COMPRESS_WET.format(
+            steps=int(round(compress_ps / 0.001)),
+            temperature=f"{temperature:g}",
+            seed=seed,
+            groups=groups,
         )
     )
     (directory / "npt.mdp").write_text(
@@ -268,9 +321,12 @@ def prepare_relaxation(
     (directory / "README.txt").write_text(
         "Relaxation of a bilayer patch.\n\n"
         f"The patch was built at {area_now:.1f} A^2 per lipid, sparse enough that no two\n"
-        f"atoms overlap. run.sh compresses it to about {area_target:.1f} A^2 in {len(factors)} dry\n"
+        f"atoms overlap. run.sh compresses it to about {area_target:.1f} A^2 in {len(factors)}\n"
         "stages, moving whole lipids closer and letting them relax at each new area, then\n"
-        "solvates it and lets a barostat set the final area per lipid.\n\n"
+        "lets a barostat set the final area per lipid.\n\n"
+        f"Water joins at {wet_from_area} A^2 per lipid"
+        f" ({sum(1 for r in rows if r.endswith('dry'))} dry stages,"
+        f" {sum(1 for r in rows if r.endswith('wet'))} wet).\n\n"
         "Submit with: sbatch run.sh\n"
         "The answer is the area per lipid printed at the end, and npt.gro is the patch to tile.\n"
     )

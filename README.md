@@ -129,3 +129,16 @@ the only expensive step, and it is paid once per composition.
 - It does not orient the protein. A membrane protein structure comes already
   oriented along the membrane normal, and guessing a new orientation would be
   worse than letting you give one with `--protein-z`.
+
+## What the user should have to pay
+
+The equilibration is the only expensive step, and it is once per lipid composition, not once per
+system. So the common compositions should not cost the user anything at all: a library of relaxed
+patches ships with the package, and building a membrane from one is seconds.
+
+That also sets the comparison the method should be judged on. Time to place lipids is the wrong
+measure, because a built membrane is not ready to simulate whichever way it was built: a CHARMM-GUI
+system comes with its own equilibration protocol to run. The right measure is wall-clock from nothing
+to a production-ready membrane of a given size, equilibration included. On that measure the saving is
+not in the placing. It is that we relax a patch of 65,000 atoms where the conventional route relaxes
+the whole system, which for a 14-million-atom membrane is 200 times more atoms.

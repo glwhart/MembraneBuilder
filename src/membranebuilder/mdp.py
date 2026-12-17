@@ -98,3 +98,33 @@ nstenergy               = 1000
 """
     + _COMMON
 )
+
+
+# One stage of the compression once water is present.  The area is ours to set,
+# so the box is frozen in the plane by giving it zero compressibility there,
+# while z and the water pressure are left to the barostat.  Shrinking in the
+# plane with z held fixed would crush the water instead.
+COMPRESS_WET = (
+    """; relax the solvated bilayer at a fixed area, letting the thickness find itself
+integrator              = md
+dt                      = 0.001
+nsteps                  = {steps}
+tcoupl                  = v-rescale
+tc-grps                 = {groups}
+tau-t                   = 1.0 1.0
+ref-t                   = {temperature} {temperature}
+pcoupl                  = C-rescale
+pcoupltype              = semiisotropic
+tau-p                   = 2.0
+ref-p                   = 1.0 1.0
+compressibility         = 0 4.5e-5
+gen-vel                 = yes
+gen-temp                = {temperature}
+gen-seed                = {seed}
+constraints             = h-bonds
+constraint-algorithm    = LINCS
+nstlist                 = 20
+nstxout-compressed      = 0
+"""
+    + _COMMON
+)
