@@ -52,6 +52,27 @@ GPU="{gpu_flags}"
 
 cd "$SLURM_SUBMIT_DIR"
 
+# Counterions, as soon as there is water to make them out of.  A bilayer with
+# an anionic lipid in it, which is what a bacterial inner membrane is, leaves
+# the box charged, and Ewald summation answers a charged box with a uniform
+# background rather than with an error.  Neutralizing at the first solvation
+# rather than at the end keeps the headgroups from repelling each other across
+# the whole compression.  For a neutral composition genion finds nothing to do
+# and the structure is passed through unchanged.
+neutralize () {{
+    local source="$1" target="$2"
+    $GMX grompp -f minimize.mdp -c "$source" -p topol.top -o ions.tpr -maxwarn 5
+    # A neutral composition with no added salt gives genion nothing to do, and
+    # it says so by failing rather than by writing an unchanged file, so a
+    # missing output here is the ordinary case and not an error.
+    echo SOL | $GMX genion -s ions.tpr -o "$target" -p topol.top \
+        -neutral -conc {salt_molar} -pname {cation} -nname {anion} || true
+    if [ ! -s "$target" ]; then
+        echo "   no ions were added; the box is already neutral"
+        cp "$source" "$target"
+    fi
+}}
+
 echo "== 1. a topology for each lipid in the patch =="
 # pdb2gmx wants the directory name without its .ff suffix.  Each species gets
 # its own topology, built from the same template the patch was built from, so
@@ -82,7 +103,8 @@ while read -r factor area phase; do
         $GMX solvate -cp "$current" -cs spc216.gro -p topol.top -o solv_raw.gro
         $MB strip-core-water solv_raw.gro -o solvated.gro --lipids {lipid_list} \
             --topology topol.top --margin 4
-        current=solvated.gro
+        neutralize solvated.gro solvated_ions.gro
+        current=solvated_ions.gro
         wet=yes
         $GMX grompp -f minimize.mdp -c "$current" -p topol.top -o em_wet.tpr -maxwarn 5
         $GMX mdrun -deffnm em_wet -ntmpi 1 -ntomp {cpus}
@@ -113,28 +135,17 @@ done < stages.txt
 cp "$current" compressed.gro
 
 if [ "$wet" = no ]; then
-    echo "== 4. solvate, and take out any water that reached the core =="
+    echo "== 4. solvate, take out any water that reached the core, add counterions =="
     $GMX solvate -cp compressed.gro -cs spc216.gro -p topol.top -o solv_raw.gro
-    $MB strip-core-water solv_raw.gro -o solvated.gro --lipids {lipid_list} \
+    $MB strip-core-water solv_raw.gro -o solv_dry_end.gro --lipids {lipid_list} \
         --topology topol.top --margin 4
+    neutralize solv_dry_end.gro solvated.gro
 else
-    echo "== 4. already solvated =="
+    echo "== 4. already solvated, and neutralized when the water went in =="
     cp compressed.gro solvated.gro
 fi
 
-echo "== 5. counterions, if the lipids carry a charge =="
-# A bilayer with an anionic lipid in it, which is what a bacterial inner
-# membrane is, has a net charge, and Ewald summation of a charged box puts a
-# uniform background in instead.  Replace water with counterions rather than
-# let that happen.  For a neutral composition genion finds nothing to do.
-$GMX grompp -f minimize.mdp -c solvated.gro -p topol.top -o ions.tpr -maxwarn 5
-echo SOL | $GMX genion -s ions.tpr -o neutral.gro -p topol.top \
-    -neutral -conc {salt_molar} -pname {cation} -nname {anion}
-if [ -s neutral.gro ]; then
-    cp neutral.gro solvated.gro
-fi
-
-echo "== 6. minimize, warm, then let the area go =="
+echo "== 5. minimize, warm, then let the area go =="
 $GMX grompp -f minimize.mdp -c solvated.gro -p topol.top -o em1.tpr -maxwarn 5
 $GMX mdrun -deffnm em1 -ntmpi 1 -ntomp {cpus}
 
@@ -151,7 +162,7 @@ $GMX mdrun -deffnm nvt -ntmpi 1 -ntomp {cpus} $GPU
 $GMX grompp -f npt.mdp -c nvt.gro -t nvt.cpt -p topol.top -n index.ndx -o npt.tpr -maxwarn 5
 $GMX mdrun -deffnm npt -ntmpi 1 -ntomp {cpus} $GPU
 
-echo "== 7. what came out =="
+echo "== 6. what came out =="
 $MB report npt.gro --lipids {lipid_list} --chiral-center {chiral}
 echo "The relaxed patch is npt.gro."
 """
@@ -250,7 +261,7 @@ def prepare_relaxation(
     templates: dict[str, str] | None = None,
     cation: str = "POT",
     anion: str = "CLA",
-    salt_molar: float = 0.15,
+    salt_molar: float = 0.0,
 ) -> Path:
     """Write the directory for the relaxation of one patch.
 
@@ -265,6 +276,11 @@ def prepare_relaxation(
     Setting it to the starting area solvates immediately; setting it to None
     keeps the patch dry until the staged part is over.  The three settings are
     the three ways of doing this, and they differ only in this one number.
+
+    `salt_molar` is bulk salt on top of the counterions an anionic lipid needs,
+    and it is zero by default.  A charged composition is always neutralized;
+    what this adds is the salt of the solution the membrane is meant to be in,
+    which is a property of the experiment rather than of the bilayer.
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
