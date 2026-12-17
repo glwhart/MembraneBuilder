@@ -79,3 +79,33 @@ def test_the_protein_is_centered_in_the_plane(small_patch, kcsa_path):
     heavy = protein.coord[protein.heavy]
     assert np.allclose(heavy[:, :2].mean(axis=0), membrane.box[:2] / 2.0, atol=1e-6)
     assert np.isclose(heavy[:, 2].mean(), membrane.box[2] / 2.0 + 5.0, atol=1e-6)
+
+
+def test_tiling_reproduces_every_contact_exactly(small_patch):
+    """The sharp form of the no-seam claim.
+
+    A periodic patch meets its copy across their shared face exactly as it
+    meets its own periodic image, so the tiled membrane's set of interatomic
+    distances is the patch's set repeated once per copy.  Checked bin by bin on
+    the pair-distance histogram out to 6 A, which includes every contact that
+    matters: if the edges did not match, bins at short distance would gain or
+    lose pairs.
+    """
+    from scipy.spatial import cKDTree
+
+    def histogram(s, rmax=6.0, nbins=60):
+        heavy = s.heavy
+        coord = s.coord[heavy].copy()
+        box = s.box.copy()
+        coord[:, :2] = np.mod(coord[:, :2], box[:2])
+        coord[:, 2] = np.mod(coord[:, 2], box[2])
+        pairs = cKDTree(coord, boxsize=box).query_pairs(rmax, output_type="ndarray")
+        delta = coord[pairs[:, 0]] - coord[pairs[:, 1]]
+        delta -= box * np.round(delta / box)
+        return np.histogram(np.sqrt((delta ** 2).sum(axis=1)), bins=nbins, range=(0.0, rmax))[0]
+
+    patch, _ = small_patch
+    reference = histogram(patch)
+    assert reference.sum() > 1000
+    for nx, ny in ((2, 2), (3, 2)):
+        assert np.array_equal(histogram(tile(patch, nx, ny)), nx * ny * reference)
