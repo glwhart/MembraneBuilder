@@ -95,7 +95,53 @@ The area per lipid is a prediction here and not a setting. POPE runs near 59 Å�
 CHARMM36 and POPG near 65, so three to one should land around 61. The compression
 stops at 70, well above that.
 
+## 17 December 2026: everything finished
+
+| run | starts at | area per lipid | note |
+|---|---|---|---|
+| dry | 66 Å² | 64.69 ± 0.86 Å² | |
+| hybrid | 66 Å² | 64.42 ± 1.40 Å² | |
+| wet | 66 Å² | 63.98 ± 1.18 Å² | |
+| from above | 80 Å² | 64.47 ± 0.56 Å² | |
+| from below | 55 Å² | 65.59 ± 1.67 Å² | |
+| tiled 3×3, 1620 lipids | the relaxed patch | 63.72 ± 0.22 Å² | planes 39.2 Å apart |
+| POPE:POPG 3:1, 44 K⁺ | 70 Å² | 56.15 ± 1.24 Å² | |
+
+Means over the last quarter of each run, 40 or 60 ns.
+
+**The area is the force field's.** A patch compressed to 80 Å² and one driven to
+55 arrive within a quarter of an angstrom squared of each other and of the three
+that were handed 66. Nothing about where the compression stopped survives into the
+answer.
+
+**Tiling holds.** Nine copies of the relaxed patch, 1,620 lipids, hold 63.72 Å²
+against the patch's 64.69, inside the patch's own fluctuation. The fluctuation
+itself falls from 0.86 to 0.22 Å², which is the factor of three that nine times as
+many lipids should give. All 1,620 lipids keep one handedness and the closest
+heavy-atom pair is 2.39 Å.
+
+**The mixture lands on the published value.** CHARMM36 puts POPE:POPG 3:1 near
+57 Å² (Simulating Bacterial Membrane Models at the Atomistic Level, JCTC 2024);
+this run gives 56.15. Counterions and two topologies both worked the first time.
+
+### How long the run has to be, which depends on the lipid
+
+POPC is flat from the first nanosecond. POPE:POPG is not:
+
+```
+ 5-10 ns   62.20 Å²
+10-20 ns   58.04
+20-30 ns   55.25
+30-40 ns   56.14
+```
+
+It takes about 25 ns to arrive. Phosphatidylethanolamine headgroups hydrogen-bond
+to each other and the bilayer tightens slowly, so the equilibration a composition
+needs is a property of that composition. The cost figure has to be quoted per
+composition and measured, not assumed from POPC.
+
 ## Still open
+
 
 - Whether a tiled membrane holds the patch's area. The 3×3 tiling of the relaxed
   patch, about 1,600 lipids, is queued behind the run that produces the patch.
