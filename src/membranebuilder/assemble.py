@@ -1,0 +1,228 @@
+"""Making a finished system: tile the patch, cut a hole for the protein, add it.
+
+Tiling is what makes this fast.  The patch is periodic, so copies of it laid
+side by side meet across their shared face exactly as the patch meets its own
+image, and no seam appears.  The cost of a large membrane is then the cost of
+copying coordinates, not of placing lipids, and the lipids in it are the
+relaxed ones from the equilibration run rather than freshly stacked templates.
+
+The hole for a protein is cut on the atoms of the protein, not on a rectangle
+around it.  A rectangle leaves a fifth of its area empty for a protein with a
+round cross section, and more for a complex that is not convex; that empty
+space has to close during equilibration, and for a large complex it may not
+close at all.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+from .structure import Structure, concatenate, read_pdb
+
+
+@dataclass
+class SystemReport:
+    box: np.ndarray
+    tiles: tuple[int, int]
+    n_lipids_before: int
+    n_lipids_removed: int
+    n_lipids: int
+    n_atoms: int
+    closest_lipid_to_protein: float
+    min_lipid_distance: float
+
+    def __str__(self) -> str:
+        return (
+            f"system {self.box[0]:.1f} x {self.box[1]:.1f} x {self.box[2]:.1f} A from "
+            f"{self.tiles[0]} x {self.tiles[1]} copies of the patch, "
+            f"{self.n_lipids} lipids ({self.n_lipids_removed} removed for the protein), "
+            f"{self.n_atoms} atoms, closest lipid atom to the protein "
+            f"{self.closest_lipid_to_protein:.2f} A, closest pair of lipid heavy atoms "
+            f"{self.min_lipid_distance:.2f} A"
+        )
+
+
+def tile(patch: Structure, nx: int, ny: int) -> Structure:
+    """Lay `nx` by `ny` copies of a periodic patch side by side.
+
+    Residue numbering is rebuilt from scratch, so each copy of a lipid is its
+    own residue.  The atoms of one copy stay together and in their original
+    order, which is what a GROMACS topology of `n` identical molecules needs.
+    """
+    if patch.box is None:
+        raise ValueError("the patch has no box, so it cannot be tiled")
+    if nx < 1 or ny < 1:
+        raise ValueError("the number of copies must be at least one")
+    if nx == 1 and ny == 1:
+        return patch
+
+    box = patch.box
+    n_res_patch = patch.n_residues
+    parts = []
+    copy = 0
+    for i in range(nx):
+        for j in range(ny):
+            shift = np.array([i * box[0], j * box[1], 0.0])
+            parts.append(
+                Structure(
+                    coord=patch.coord + shift,
+                    name=patch.name,
+                    resname=patch.resname,
+                    chain=patch.chain,
+                    resid=patch.residue_index + 1 + copy * n_res_patch,
+                    icode=patch.icode,
+                    element=patch.element,
+                    record=patch.record,
+                )
+            )
+            copy += 1
+    return concatenate(parts, box=np.array([box[0] * nx, box[1] * ny, box[2]]))
+
+
+def tiles_for_size(patch: Structure, target_x: float, target_y: float) -> tuple[int, int]:
+    """How many copies cover a requested size, rounding up.
+
+    A membrane is always a whole number of patches, so the box it ends up with
+    is reported rather than silently trimmed; cutting a patch would break the
+    periodicity that makes the seams disappear.
+    """
+    if patch.box is None:
+        raise ValueError("the patch has no box")
+    return (
+        max(1, int(np.ceil(target_x / patch.box[0] - 1e-9))),
+        max(1, int(np.ceil(target_y / patch.box[1] - 1e-9))),
+    )
+
+
+def center_protein(protein: Structure, box: np.ndarray, *, z_shift: float = 0.0) -> Structure:
+    """Put the protein in the middle of the box in x and y.
+
+    In z the protein's heavy-atom center is placed at the midplane of the
+    bilayer, which is the middle of the box, and then moved by `z_shift`.  No
+    rotation is applied: a membrane protein comes from a structure that is
+    already oriented along the membrane normal, and guessing a new orientation
+    here would be worse than letting the user give one.
+    """
+    heavy = protein.heavy
+    center = protein.coord[heavy].mean(axis=0)
+    target = np.array([0.5 * box[0], 0.5 * box[1], 0.5 * box[2] + z_shift])
+    return protein.translated(target - center)
+
+
+def carve(membrane: Structure, protein: Structure, *, cutoff: float = 2.4) -> tuple[Structure, int]:
+    """Remove every lipid with a heavy atom within `cutoff` of the protein.
+
+    Whole lipids go, never part of one.  The search is periodic in x and y, so
+    a lipid that reaches the protein across the boundary is removed too.
+    """
+    if membrane.box is None:
+        raise ValueError("the membrane has no box")
+    box = membrane.box
+    lip_heavy = membrane.heavy
+    prot_heavy = protein.heavy
+
+    wrapped_membrane = membrane.coord[lip_heavy].copy()
+    wrapped_membrane[:, :2] = np.mod(wrapped_membrane[:, :2], box[:2])
+    wrapped_protein = protein.coord[prot_heavy].copy()
+    wrapped_protein[:, :2] = np.mod(wrapped_protein[:, :2], box[:2])
+
+    big_z = max(box[2], wrapped_membrane[:, 2].max(), wrapped_protein[:, 2].max()) + 10.0
+    periodic = np.array([box[0], box[1], big_z])
+    wrapped_membrane[:, 2] = np.mod(wrapped_membrane[:, 2], big_z)
+    wrapped_protein[:, 2] = np.mod(wrapped_protein[:, 2], big_z)
+
+    tree = cKDTree(wrapped_protein, boxsize=periodic)
+    hits = tree.query_ball_point(wrapped_membrane, cutoff)
+    touching = np.array([len(h) > 0 for h in hits])
+
+    residue = membrane.residue_index
+    bad_residues = np.unique(residue[lip_heavy][touching])
+    keep = ~np.isin(residue, bad_residues)
+    carved = membrane[keep]
+    carved.box = box.copy()
+    return carved, len(bad_residues)
+
+
+def closest_approach(membrane: Structure, protein: Structure) -> float:
+    """The closest heavy-atom distance between the membrane and the protein."""
+    if len(membrane) == 0:
+        return float("inf")
+    box = membrane.box
+    a = membrane.coord[membrane.heavy].copy()
+    b = protein.coord[protein.heavy].copy()
+    if box is None:
+        tree = cKDTree(b)
+        return float(tree.query(a)[0].min())
+    a[:, :2] = np.mod(a[:, :2], box[:2])
+    b[:, :2] = np.mod(b[:, :2], box[:2])
+    big_z = max(box[2], a[:, 2].max(), b[:, 2].max()) + 10.0
+    periodic = np.array([box[0], box[1], big_z])
+    a[:, 2] = np.mod(a[:, 2], big_z)
+    b[:, 2] = np.mod(b[:, 2], big_z)
+    tree = cKDTree(b, boxsize=periodic)
+    return float(tree.query(a)[0].min())
+
+
+def build_system(
+    patch: Structure,
+    *,
+    size_x: float,
+    size_y: float,
+    protein_path=None,
+    protein_z_shift: float = 0.0,
+    protein_cutoff: float = 2.4,
+    water_thickness: float | None = None,
+) -> tuple[Structure, SystemReport]:
+    """Tile the patch to the requested size and put the protein in it."""
+    nx, ny = tiles_for_size(patch, size_x, size_y)
+    membrane = tile(patch, nx, ny)
+    box = membrane.box.copy()
+
+    protein = None
+    if protein_path is not None:
+        protein = read_pdb(str(protein_path))
+        protein = Structure(
+            coord=protein.coord,
+            name=protein.name,
+            resname=protein.resname,
+            chain=protein.chain,
+            resid=protein.resid,
+            icode=protein.icode,
+            element=protein.element,
+            record=protein.record,
+        )
+        # The box has to be tall enough to hold the protein with water above
+        # and below it.
+        if water_thickness is not None:
+            height = np.ptp(protein.coord[protein.heavy][:, 2])
+            box[2] = max(box[2], height + 2.0 * water_thickness)
+        protein = center_protein(protein, box, z_shift=protein_z_shift)
+        membrane = membrane.with_box(box)
+        membrane, removed = carve(membrane, protein, cutoff=protein_cutoff)
+        approach = closest_approach(membrane, protein)
+        system = concatenate([protein, membrane], box=box)
+    else:
+        removed = 0
+        approach = float("inf")
+        system = membrane.with_box(box)
+
+    # The closest-contact number is measured among the lipids. The protein's
+    # own geometry comes from its file and is not touched, and its bonded atoms
+    # in neighboring residues are 1.3 A apart by nature, so including it would
+    # report a bond as a clash.
+    from .patch import min_heavy_distance
+
+    report = SystemReport(
+        box=box,
+        tiles=(nx, ny),
+        n_lipids_before=patch.n_residues * nx * ny,
+        n_lipids_removed=removed,
+        n_lipids=patch.n_residues * nx * ny - removed,
+        n_atoms=len(system),
+        closest_lipid_to_protein=approach,
+        min_lipid_distance=min_heavy_distance(membrane, clash_ceiling=4.0),
+    )
+    return system, report
