@@ -52,6 +52,31 @@ GPU="{gpu_flags}"
 
 cd "$SLURM_SUBMIT_DIR"
 
+# grompp reads the structure straight through and takes the first N residues to
+# be the topology's first molecule, so a structure whose species are in a
+# different order from [ molecules ] is silently given the wrong parameters.
+# grompp does see it, but reports every mismatched atom under a single warning,
+# which -maxwarn then swallows along with the ones we mean to allow.  So every
+# grompp here goes through this, which stops the run on that one warning and
+# leaves the rest alone.
+grompp () {{
+    local log
+    log=$(mktemp)
+    if ! $GMX grompp "$@" 2>&1 | tee "$log"; then
+        rm -f "$log"
+        return 1
+    fi
+    if grep -q "atom names\? .*do\(es\)\? not match\|don't match" "$log"; then
+        echo "STOP: the structure and the topology disagree about which molecule is which."
+        echo "      The species in the coordinate file are not in the order [ molecules ]"
+        echo "      gives.  Every lipid after the first mismatch would be simulated with"
+        echo "      another species' parameters."
+        rm -f "$log"
+        exit 1
+    fi
+    rm -f "$log"
+}}
+
 # Counterions, as soon as there is water to make them out of.  A bilayer with
 # an anionic lipid in it, which is what a bacterial inner membrane is, leaves
 # the box charged, and Ewald summation answers a charged box with a uniform
@@ -61,7 +86,7 @@ cd "$SLURM_SUBMIT_DIR"
 # and the structure is passed through unchanged.
 neutralize () {{
     local source="$1" target="$2"
-    $GMX grompp -f minimize.mdp -c "$source" -p topol.top -o ions.tpr -maxwarn 5
+    grompp -f minimize.mdp -c "$source" -p topol.top -o ions.tpr -maxwarn 5
     # A neutral composition with no added salt gives genion nothing to do, and
     # it says so by failing rather than by writing an unchanged file, so a
     # missing output here is the ordinary case and not an error.
@@ -85,7 +110,7 @@ done
 python3 write_top.py
 
 echo "== 2. minimize the dry patch =="
-$GMX grompp -f minimize.mdp -c patch.gro -p topol.top -o em0.tpr -maxwarn 5
+grompp -f minimize.mdp -c patch.gro -p topol.top -o em0.tpr -maxwarn 5
 $GMX mdrun -deffnm em0 -ntmpi 1 -ntomp {cpus}
 
 echo "== 3. compression, in stages =="
@@ -106,7 +131,7 @@ while read -r factor area phase; do
         neutralize solvated.gro solvated_ions.gro
         current=solvated_ions.gro
         wet=yes
-        $GMX grompp -f minimize.mdp -c "$current" -p topol.top -o em_wet.tpr -maxwarn 5
+        grompp -f minimize.mdp -c "$current" -p topol.top -o em_wet.tpr -maxwarn 5
         $GMX mdrun -deffnm em_wet -ntmpi 1 -ntomp {cpus}
         current=em_wet.gro
     fi
@@ -117,7 +142,7 @@ while read -r factor area phase; do
     if [ "$wet" = yes ]; then
         $GMX select -s "s${{stage}}_in.gro" -on "ndx${{stage}}.ndx" \
             -select '"MEMB" not resname SOL POT CLA SOD' '"SOLV" resname SOL POT CLA SOD' 
-        $GMX grompp -f compress_wet.mdp -c "s${{stage}}_in.gro" -p topol.top \
+        grompp -f compress_wet.mdp -c "s${{stage}}_in.gro" -p topol.top \
             -n "ndx${{stage}}.ndx" -o "s${{stage}}.tpr" -maxwarn 5
         $GMX mdrun -deffnm "s${{stage}}" -ntmpi 1 -ntomp {cpus} $GPU
         # Water can still find a gap while the bilayer is closing.
@@ -125,7 +150,7 @@ while read -r factor area phase; do
             --topology topol.top --margin 4
         current="s${{stage}}_clean.gro"
     else
-        $GMX grompp -f compress.mdp -c "s${{stage}}_in.gro" -p topol.top \
+        grompp -f compress.mdp -c "s${{stage}}_in.gro" -p topol.top \
             -o "s${{stage}}.tpr" -maxwarn 5
         $GMX mdrun -deffnm "s${{stage}}" -ntmpi 1 -ntomp {cpus}
         current="s${{stage}}.gro"
@@ -146,7 +171,7 @@ else
 fi
 
 echo "== 5. minimize, warm, then let the area go =="
-$GMX grompp -f minimize.mdp -c solvated.gro -p topol.top -o em1.tpr -maxwarn 5
+grompp -f minimize.mdp -c solvated.gro -p topol.top -o em1.tpr -maxwarn 5
 $GMX mdrun -deffnm em1 -ntmpi 1 -ntomp {cpus}
 
 # Two thermostat groups that between them hold every atom: the bilayer, and
@@ -156,10 +181,10 @@ $GMX mdrun -deffnm em1 -ntmpi 1 -ntomp {cpus}
 $GMX select -s em1.gro -on index.ndx \
     -select '"MEMB" not resname SOL POT CLA SOD' '"SOLV" resname SOL POT CLA SOD' 
 
-$GMX grompp -f nvt.mdp -c em1.gro -p topol.top -n index.ndx -o nvt.tpr -maxwarn 5
+grompp -f nvt.mdp -c em1.gro -p topol.top -n index.ndx -o nvt.tpr -maxwarn 5
 $GMX mdrun -deffnm nvt -ntmpi 1 -ntomp {cpus} $GPU
 
-$GMX grompp -f npt.mdp -c nvt.gro -t nvt.cpt -p topol.top -n index.ndx -o npt.tpr -maxwarn 5
+grompp -f npt.mdp -c nvt.gro -t nvt.cpt -p topol.top -n index.ndx -o npt.tpr -maxwarn 5
 $GMX mdrun -deffnm npt -ntmpi 1 -ntomp {cpus} $GPU
 
 echo "== 6. what came out =="

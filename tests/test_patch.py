@@ -153,3 +153,41 @@ def test_a_molecule_cut_by_the_box_is_put_back_before_it_is_moved(small_patch):
     from membranebuilder.patch import min_heavy_distance
 
     assert min_heavy_distance(shrink(wrapped, 0.97), clash_ceiling=4.0) > 1.0
+
+
+def test_a_mixture_comes_out_grouped_by_species(popc, popc_path):
+    """Every molecule of one species together, in the order the topology uses.
+
+    A GROMACS topology names molecules and counts, so grompp reads the
+    coordinates straight through and takes the first N residues to be the first
+    species.  If the patch interleaves them, every lipid after the first
+    mismatch is simulated with another species' parameters.  grompp sees it but
+    folds every mismatched atom into one warning that -maxwarn hides, so the
+    check has to be here.
+    """
+    from membranebuilder import build_patch, load_lipid
+    from membranebuilder.assemble import tile
+
+    second = load_lipid(popc_path, name="POPE")
+    third = load_lipid(popc_path, name="POPG")
+    patch, report = build_patch(
+        [popc, second, third], [3.0, 5.0, 2.0],
+        box_x=50.0, box_y=50.0, area_per_lipid=90.0, seed=1,
+    )
+
+    def blocks(structure):
+        out = []
+        for name in structure.resname[structure.residue_start]:
+            if not out or out[-1][0] != name:
+                out.append([name, 1])
+            else:
+                out[-1][1] += 1
+        return out
+
+    assert blocks(patch) == [[name, report.counts[name]] for name in sorted(report.counts)]
+
+    # Tiling repeats that order once per copy, which is what the topology of a
+    # tiled system has to say: the species block, repeated, not one long run.
+    copies = blocks(tile(patch, 2, 2))
+    assert len(copies) == 4 * len(report.counts)
+    assert copies[:3] == copies[3:6] == copies[6:9] == copies[9:]

@@ -259,19 +259,34 @@ def _build_once(
             else:
                 coords[index] = best
 
-    # Assemble what survived.
+    # Assemble what survived, with the species gathered rather than interleaved.
+    #
+    # A GROMACS topology is a list of molecule names and counts, so grompp reads
+    # the structure straight through: the first N residues are the first species,
+    # the M after them the second, and so on.  Sites are filled in a scrambled
+    # order, so a mixture comes out interleaved, and grompp then gives a POPE
+    # molecule the parameters of a POPC.  It does notice, but it reports every
+    # mismatched atom under one warning that -maxwarn swallows, so the run goes
+    # ahead and produces a membrane made of the wrong molecules.  Sorting by
+    # species here is what keeps the structure and the topology saying the same
+    # thing.  The sort is stable, so within a species the placement order stands,
+    # and the order is alphabetical to match the topology writer.
+    survivors = [
+        (plan[index][1].name, plan[index][0], plan[index][1].atoms, coords[index])
+        for index in range(len(plan))
+        if alive[index]
+    ]
+    if not survivors:
+        raise RuntimeError("every lipid was removed; try a larger area per lipid")
+    survivors.sort(key=lambda item: item[0])
+
     parts = []
     counts: dict[str, int] = {}
-    resid = 0
-    for index, (leaflet, template, _site) in enumerate(plan):
-        if not alive[index]:
-            continue
-        resid += 1
-        counts[template.name] = counts.get(template.name, 0) + 1
-        atoms = template.atoms
+    for resid, (name, leaflet, atoms, coord) in enumerate(survivors, start=1):
+        counts[name] = counts.get(name, 0) + 1
         parts.append(
             Structure(
-                coord=coords[index],
+                coord=coord,
                 name=atoms.name,
                 resname=atoms.resname,
                 chain=np.asarray(["U" if leaflet == "upper" else "D"] * len(atoms), dtype=object),
@@ -281,8 +296,6 @@ def _build_once(
                 record=atoms.record,
             )
         )
-    if not parts:
-        raise RuntimeError("every lipid was removed; try a larger area per lipid")
 
     from .structure import concatenate
 
