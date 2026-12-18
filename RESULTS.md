@@ -149,3 +149,45 @@ composition and measured, not assumed from POPC.
   near it.
 - How short the barostat run can be. This is the whole cost argument and it is
   still set by a guess.
+
+## 18 December 2026: the published program and this one, side by side
+
+Both builders were run on the same node, an AMD EPYC 7763, building the same
+thing: a pure POPC membrane of a given footprint with KcsA in the middle of it.
+The published program places every lipid on a grid after squeezing it to 70% of
+its width in the plane; this one lays down copies of one equilibrated patch.
+
+| footprint | published | ours | lipids, published | lipids, ours |
+|---|---|---|---|---|
+| 150 Å | 13.5 s | 2.8 s | 784 | 644 |
+| 200 Å | 20.7 s | 3.7 s | 1,328 | 1,542 |
+| 300 Å | 41.5 s | 5.2 s | 3,164 | 2,804 |
+| 400 Å | 69.2 s | 9.1 s | 5,712 | 6,404 |
+
+Both are linear in the number of lipids. Most of our nine seconds at 400 Å is
+writing a 68 MB PDB rather than placing anything, so the factor of eight is a
+floor on the difference, not a measure of the placement itself.
+
+Speed is not where the two differ. Density and clearance are:
+
+| footprint | A²/lipid, published | A²/lipid, ours | closest lipid pair, published | ours |
+|---|---|---|---|---|
+| 100 Å | 49.6 | 74.4 | 1.48 Å | 2.68 Å |
+| 200 Å | 56.9 | 68.7 | 1.48 Å | 2.68 Å |
+| 300 Å | 55.1 | 66.6 | 1.48 Å | 2.68 Å |
+| 400 Å | 55.0 | 65.0 | 1.48 Å | 2.68 Å |
+
+The area is the phosphate bounding box of each leaflet divided by the number of
+phosphates in it, measured the same way for both. It leaves out the half spacing
+at each edge, so it reads high, by about 5% at 400 Å and more at 100 Å. Read that
+way, the published program sits near 55 Å² where experiment puts POPC at 64
+(Kučerka 2011), which is the same number Gus measured in December from the
+defaults. Ours reads 65.0 at 400 Å against the patch's own 63.1.
+
+The closest pair is between heavy atoms of two different lipids. The published
+program leaves two of them 1.48 Å apart, shorter than a carbon-carbon bond, at
+every size, because the grid spacing is fixed and does not depend on the
+footprint. Ours leaves 2.68 Å at every size, which is the equilibrated patch's
+own minimum and cannot be made worse by tiling. The closest lipid atom to the
+protein is 2.40 Å in ours by construction, and between 2.2 and 5.2 Å in the
+published program depending on where the bounding rectangle happens to fall.
