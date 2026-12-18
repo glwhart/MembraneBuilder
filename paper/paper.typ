@@ -81,11 +81,12 @@ production runs it writes are GROMACS inputs.
   image("/figures/hole.svg", width: 78%),
   caption: [*How the hole for a protein is decided.* Both panels hold the same membrane, a
   2 × 2 tiling of the relaxed patch, and the same protein, KcsA, drawn as the cross section of
-  its heavy atoms through the bilayer. The dots are the head groups of one leaflet, 191 of them
-  in the window shown. (a) A lipid goes if any of its atoms falls inside the rectangle spanning
-  the protein's extreme $x$ and $y$; the dashed line is that rectangle. (b) A lipid goes if one
-  of its heavy atoms comes within 2.4 Å of the protein. The rectangle takes out 72 lipids where
-  32 are in the way.],
+  its heavy atoms through the bilayer. The dots are the head groups of one leaflet, and the
+  window held 191 of them before the protein went in. (a) A lipid goes if any of its atoms
+  falls inside the rectangle spanning the protein's extreme $x$ and $y$, which leaves the 119
+  drawn here; the dashed line is that rectangle. (b) A lipid goes if one of its heavy atoms
+  comes within 2.4 Å of the protein, which leaves 159. The 40 dots that are in (b) and not in
+  (a) are lipids the rectangle takes out and the protein is not in the way of.],
 ) <fig:hole>
 
 #figure(
@@ -206,10 +207,11 @@ charged head groups so the box is neutral.
 
 *The hole for a protein follows the protein.* @fig:hole compares two rules for deciding which
 lipids come out, applied to the same membrane and the same protein. A bounding rectangle,
-which is what a builder that works from a grid can afford, removes 72 lipids from the drawn
-leaflet where 32 are in the way. The 40 extra leave about 2,500 Å² of bare membrane that has
-to close during equilibration, and the gap grows for a complex that is not convex. Cutting on the protein's atoms leaves the closest lipid heavy atom 2.4 Å from the
-protein, so the extra space the rectangle clears is not clearance.
+which is what a builder that works from a grid can afford, takes out lipids the protein is not
+in the way of, 40 of them in the leaflet the figure draws. Removing those leaves about
+2,500 Å² of bare membrane that has to close during equilibration, and the gap grows for a
+complex that is not convex. Cutting on the protein's own atoms instead leaves the closest
+lipid heavy atom 2.4 Å from it, so the extra space the rectangle clears is not clearance.
 
 *Nothing clashes, and not because we searched.* In a 4.7-million-atom membrane tiled around
 KcsA, the closest pair of lipid heavy atoms is 2.68 Å and the closest lipid atom to the protein

@@ -153,9 +153,9 @@ def hole(relaxed, protein_path="tests/data/1bl8.pdb", window=112.0, cutoff=2.4):
     drawn = {name: cropped(heads_of_upper_leaflet(m, midplane))
              for name, m in (("rect", by_rectangle), ("contact", by_contact))}
     whole = cropped(heads_of_upper_leaflet(membrane, midplane))
-    print(f"// the panels draw {len(whole)} head groups of the upper leaflet; the "
-          f"contact rule removes {len(whole) - len(drawn['contact'])} of them and the "
-          f"rectangle {len(whole) - len(drawn['rect'])}")
+    print(f"// the window holds {len(whole)} head groups of the upper leaflet before the "
+          f"protein goes in; panel (a) draws {len(drawn['rect'])} of them and panel (b) "
+          f"{len(drawn['contact'])}")
 
     print(f"#let window = {window:.1f}")
     print(f"#let bbox = ({x0 - low[0]:.1f}, {y0 - low[1]:.1f}, "

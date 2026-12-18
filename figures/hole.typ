@@ -32,7 +32,7 @@
 // window's lower left corner.
 // per leaflet the protein denies 2009 A^2; the contact rule clears 2396 A^2, the rectangle 4351 A^2 (76 and 138 lipids over both leaflets)
 // closest lipid heavy atom to the protein: contact 2.40 A, rectangle 3.24 A
-// the panels draw 191 head groups of the upper leaflet; the contact rule removes 32 of them and the rectangle 72
+// the window holds 191 head groups of the upper leaflet before the protein goes in; panel (a) draws 119 of them and panel (b) 159
 #let window = 112.0
 #let bbox = (29.5, 30.4, 82.5, 81.6)
 #let protein = (

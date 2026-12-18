@@ -30,12 +30,13 @@ changes is the box. The grey lines in panel 3 show where copies meet.
 **hole.typ** — how the hole for a protein is decided. Both panels hold the same
 membrane, a 2×2 tiling of the relaxed patch, and the same protein, KcsA, drawn
 as the cross section of its heavy atoms through the bilayer. The dots are the
-head groups of one leaflet, 191 of them in the window shown. In (a) a lipid goes
-if any of its atoms falls inside the rectangle spanning the protein's extreme x
-and y, which is the rule the published program used; the dashed line is that
-rectangle. In (b) a lipid goes if one of its heavy atoms comes within 2.4 Å of
-the protein. The rectangle takes out 72 lipids where 32 are in the way, and the
-40 extra leave 2,500 Å² of bare membrane that has to close during the
-equilibration of the finished system. The closest lipid heavy atom to the
-protein is 2.4 Å in (b) and 3.2 Å in (a), so the space the rectangle clears is
-not clearance.
+head groups of one leaflet, and the window held 191 of them before the protein
+went in. In (a) a lipid goes if any of its atoms falls inside the rectangle
+spanning the protein's extreme x and y, which is the rule the published program
+used, and which leaves the 119 drawn there; the dashed line is that rectangle.
+In (b) a lipid goes if one of its heavy atoms comes within 2.4 Å of the
+protein, which leaves 159. The 40 dots that are in (b) and not in (a) are lipids
+the rectangle takes out and the protein is not in the way of, and they leave
+2,500 Å² of bare membrane that has to close during the equilibration of the
+finished system. The closest lipid heavy atom to the protein is 2.4 Å in (b)
+and 3.2 Å in (a), so the space the rectangle clears is not clearance.
