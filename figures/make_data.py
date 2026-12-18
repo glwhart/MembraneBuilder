@@ -75,10 +75,15 @@ def block(name, points, per=6):
     return f"#let {name} = (\n  " + "\n  ".join(lines) + "\n)"
 
 
-def heads_of_upper_leaflet(membrane, atom="P"):
-    """Head-group positions of the upper leaflet, in the plane."""
+def heads_of_upper_leaflet(membrane, midplane, atom="P"):
+    """Head-group positions of the upper leaflet, in the plane.
+
+    The leaflets are split at a midplane given from outside, so that a carved
+    membrane and the membrane it was carved from are divided in the same place
+    and their lipids can be counted against each other.
+    """
     heads = membrane[membrane.name == atom]
-    return heads.coord[heads.coord[:, 2] > heads.coord[:, 2].mean()][:, :2]
+    return heads.coord[heads.coord[:, 2] > midplane][:, :2]
 
 
 def bounding_rectangle(protein, mid, lipid_height, tolerance=10.0):
@@ -128,9 +133,10 @@ def hole(relaxed, protein_path="tests/data/1bl8.pdb", window=112.0, cutoff=2.4):
     area = 2.0 * membrane.box[0] * membrane.box[1] / membrane.n_residues
     n_rectangle = membrane.n_residues - by_rectangle.n_residues
 
-    print(f"// the protein denies {footprint:.0f} A^2; the contact rule clears "
-          f"{n_contact / 2 * area:.0f} A^2 ({n_contact} lipids), the rectangle "
-          f"{n_rectangle / 2 * area:.0f} A^2 ({n_rectangle} lipids)")
+    print(f"// per leaflet the protein denies {footprint:.0f} A^2; the contact rule "
+          f"clears {n_contact / 2 * area:.0f} A^2, the rectangle "
+          f"{n_rectangle / 2 * area:.0f} A^2 ({n_contact} and {n_rectangle} lipids "
+          f"over both leaflets)")
     print(f"// closest lipid heavy atom to the protein: contact "
           f"{closest_approach(by_contact, protein):.2f} A, rectangle "
           f"{closest_approach(by_rectangle, protein):.2f} A")
@@ -142,13 +148,22 @@ def hole(relaxed, protein_path="tests/data/1bl8.pdb", window=112.0, cutoff=2.4):
         keep = np.all((shifted > 0) & (shifted < window), axis=1)
         return shifted[keep]
 
+    heads = membrane[membrane.name == "P"]
+    midplane = float(heads.coord[:, 2].mean())
+    drawn = {name: cropped(heads_of_upper_leaflet(m, midplane))
+             for name, m in (("rect", by_rectangle), ("contact", by_contact))}
+    whole = cropped(heads_of_upper_leaflet(membrane, midplane))
+    print(f"// the panels draw {len(whole)} head groups of the upper leaflet; the "
+          f"contact rule removes {len(whole) - len(drawn['contact'])} of them and the "
+          f"rectangle {len(whole) - len(drawn['rect'])}")
+
     print(f"#let window = {window:.1f}")
     print(f"#let bbox = ({x0 - low[0]:.1f}, {y0 - low[1]:.1f}, "
           f"{x1 - low[0]:.1f}, {y1 - low[1]:.1f})")
     # The protein's cross section, thinned to a 1.4 A grid so the dots merge.
     print(block("protein", cropped(np.unique(np.round(slab[:, :2] / 1.4), axis=0) * 1.4), per=8))
-    print(block("kept-rect", cropped(heads_of_upper_leaflet(by_rectangle))))
-    print(block("kept-contact", cropped(heads_of_upper_leaflet(by_contact))))
+    print(block("kept-rect", drawn["rect"]))
+    print(block("kept-contact", drawn["contact"]))
 
 
 def main(argv):

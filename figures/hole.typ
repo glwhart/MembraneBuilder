@@ -30,8 +30,9 @@
 // ---------------------------------------------------------------- the data --
 // Upper leaflet of a 112 A window on the 151 A membrane, angstroms from the
 // window's lower left corner.
-// the protein denies 2009 A^2; the contact rule clears 2396 A^2 (76 lipids), the rectangle 4351 A^2 (138 lipids)
+// per leaflet the protein denies 2009 A^2; the contact rule clears 2396 A^2, the rectangle 4351 A^2 (76 and 138 lipids over both leaflets)
 // closest lipid heavy atom to the protein: contact 2.40 A, rectangle 3.24 A
+// the panels draw 191 head groups of the upper leaflet; the contact rule removes 32 of them and the rectangle 72
 #let window = 112.0
 #let bbox = (29.5, 30.4, 82.5, 81.6)
 #let protein = (
