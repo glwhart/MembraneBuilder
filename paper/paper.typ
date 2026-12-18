@@ -36,8 +36,10 @@ Established builders stop well short of that size, and the ones that reach it ha
 structure whose area per lipid is a setting rather than a measurement. MembraneBuilder
 equilibrates one small periodic patch and tiles it. Because the patch was simulated against
 its own periodic images, copies laid side by side meet exactly as the patch met those images,
-so no seam has to relax. MembraneBuilder assembles a membrane of 13.9 million atoms in under two seconds, and the
-equilibration behind it is paid once per lipid composition. Patches started at 80 and at 55 Å² per lipid finish
+so no seam has to relax. Placing lipids loosely and letting a barostat supply the density removes the packing search
+that makes a large membrane slow and unreliable to build. MembraneBuilder assembles a membrane
+of 13.9 million atoms in under two seconds, and what it hands back holds no contact closer than
+the equilibrated patch itself does. The equilibration is paid once per lipid composition. Patches started at 80 and at 55 Å² per lipid finish
 within about an Å² of each other, and a nine-fold tiling holds the patch's own value.
 
 *Availability and implementation:* Source, tests and documentation at
@@ -125,16 +127,24 @@ will not accept a structure file over 100 MB or a system over three million atom
 @Martinez:2009 have no such ceiling but solve a global packing problem whose cost grows
 steeply with the number of molecules.
 
-The obvious response is to place lipids faster, and it misses where the cost is. Placing is
-cheap. What is expensive is turning placed lipids into a bilayer. A freshly stacked set of
-lipid templates is not a membrane at any density. Its chains are ordered the way the template
-was, its area per lipid is whatever the person building it typed, and nothing about it is a
-property of the force field until it has been equilibrated. Equilibrating a hundred thousand
-lipids is the cost one was trying to avoid.
+The obvious response is to place lipids faster, and it misses what is hard. Placing lipids is
+easy. Placing them at the density of a real bilayer without overlaps is not, because those two
+demands pull against each other, and a packing program settles them by searching. On a membrane
+large enough for a complex of this kind the search is slow, and worse than slow it is
+unreliable. In our own hands it has run for days and then returned a structure that still held
+a contact close enough to stop the first minimization, which sends the whole thing round again
+with a parameter changed. The cost that matters is not processor hours. It is a loop with a
+person in it.
 
-Our goal is to pay that cost once, on a system small enough that it is cheap, and then reuse
-it. We equilibrate one small periodic patch, a bilayer of a few hundred lipids in a box of
-seven or eight nanometers, and build the large membrane by laying copies of it side by side (@fig:steps).
+Our goal is to break that loop by not asking one step to satisfy both demands. Lipids are
+placed loose, where no search is needed and a lipid that would make a contact is simply left
+out, and the density is supplied afterward by a constant-pressure simulation. Paying for the
+density with a simulation rather than a search is only affordable on a small system, so we
+equilibrate one periodic patch, a bilayer of a few hundred lipids in a box of seven or eight
+nanometers, and build the large membrane by laying copies of it side by side (@fig:steps). The
+density that comes back is then the force field's rather than a number typed in, and because
+every copy is the same clash-free patch, the finished membrane cannot hold a contact the patch
+did not have.
 
 Why should that work at the joins? Because of what periodic boundary conditions already did.
 During its equilibration the patch interacted with its own periodic images, so every lipid
@@ -179,9 +189,9 @@ passing it.
 *The area per lipid is the force field's, not the builder's.* Five POPC patches of 180 lipids
 were compressed to different starting areas and then handed to the barostat. Three started at
 66 Å², one at 80 and one at 55. They arrive at 64.0 to 65.6 Å², and the two that started
-farthest apart finish within 1.1 Å² of each other (@tab:areas). Experiment puts POPC at 64 to
-68 Å² with its phosphate planes 37 Å apart @Kucerka:2011, and the patches reproduce
-both. Nothing about where the compression stopped survives into the answer.
+farthest apart finish within 1.1 Å² of each other (@tab:areas). Scattering puts POPC at
+64.3 ± 1.3 Å² at the same temperature @Kucerka:2011, which every one of the five reproduces.
+Nothing about where the compression stopped survives into the answer.
 
 *Tiling holds.* Nine copies of the relaxed patch, 1,620 lipids, run under the same conditions
 give 63.7 ± 0.2 Å² against the patch's own 64.7 ± 0.9. The fluctuation falls by about the
@@ -189,10 +199,10 @@ factor of three that nine times as many lipids should give, which is what a memb
 seam looks like. All 1,620 lipids keep one handedness and the closest pair of heavy atoms is
 2.39 Å.
 
-*A mixture lands where the literature puts it.* POPE and POPG in a three to one ratio, the
-composition of a bacterial inner membrane, equilibrate to 56.2 ± 1.2 Å² against a published
-CHARMM36 value near 57 Å² @BlancoGonzalez:2024. Counterions are added for the charged head
-groups so the box is neutral.
+*A mixture lands where the literature puts it.* POPE and POPG in a three to one ratio, a model
+of a Gram-negative inner membrane, equilibrate to 56.2 ± 1.2 Å². A published CHARMM36 study of
+the same composition gives 57.1 ± 0.6 Å² @BlancoGonzalez:2024. Counterions are added for the
+charged head groups so the box is neutral.
 
 *The hole for a protein follows the protein.* @fig:hole compares two rules for deciding which
 lipids come out, applied to the same membrane and the same protein. A bounding rectangle,
@@ -201,6 +211,14 @@ leaflet where 32 are in the way. The 40 extra leave about 2,500 Å² of bare mem
 to close during equilibration, and the gap grows for a complex that is not convex. Cutting on the protein's atoms leaves the closest lipid heavy atom 2.4 Å from the
 protein, so the extra space the rectangle clears is not clearance.
 
+*Nothing clashes, and not because we searched.* In a 4.7-million-atom membrane tiled around
+KcsA, the closest pair of lipid heavy atoms is 2.68 Å and the closest lipid atom to the protein
+is 2.40 Å, both measured with the periodic images included. Neither number is the outcome of a
+search. The first follows from tiling a patch that has no contact across a face the patch has
+already met, and the second is the cutoff the carving used. The build has no failure mode that
+sends the user back to the beginning, which is the part of the old cost that a stopwatch does
+not show.
+
 *Cost.* Tiling a relaxed patch to 13.9 million atoms takes 1.7 s on one laptop core, and
 building a four-million-atom system with a protein hole, from reading the patch to writing the
 file, takes about a minute. The equilibration behind it is paid once per composition. A patch
@@ -208,8 +226,9 @@ of 180 lipids and 63,000 atoms reaches the barostat in under twenty minutes on o
 whatever area it starts from, and runs at 436 ns/day after that. How long the barostat needs
 is a property of the lipid. POPC is flat from the first nanosecond. POPE:POPG is not, and takes
 about 25 ns to arrive, because phosphatidylethanolamine head groups hydrogen-bond to one
-another and the bilayer tightens slowly. So the figure is minutes for POPC and about an
-hour and a half for POPE:POPG, paid once, for a membrane of any size.
+another and the bilayer tightens slowly. So the figure is minutes for POPC and about an hour
+and a half for POPE:POPG, paid once, for a membrane of any size and for every membrane built
+from that patch afterward.
 
 = Discussion
 
