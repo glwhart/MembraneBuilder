@@ -18,6 +18,16 @@ def _templates(paths: list[str], ratios: list[float]):
     return [load_lipid(p) for p in paths]
 
 
+def _template_paths(paths: list[str]) -> dict[str, str]:
+    """Residue name to the file it was read from.
+
+    The relaxation directory needs one copy of each species on its own, because
+    pdb2gmx builds the topology from it, so the file the lipid came from has to
+    travel with the directory.
+    """
+    return {load_lipid(p).name: p for p in paths}
+
+
 def cmd_patch(args) -> int:
     templates = _templates(args.lipid, args.ratio)
     built, report = patch_module.build_patch(
@@ -32,11 +42,14 @@ def cmd_patch(args) -> int:
         clash=args.clash,
         seed=args.seed,
     )
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     structure_module.write(args.output, built, remark="bilayer patch, before relaxation")
     print(report)
     if args.prepare_relaxation:
         directory = relax.prepare_relaxation(
-            args.prepare_relaxation, built, report.counts, temperature=args.temperature
+            args.prepare_relaxation, built, report.counts,
+            area_now=report.area_per_lipid, temperature=args.temperature,
+            templates=_template_paths(args.lipid),
         )
         print(f"GROMACS inputs written to {directory}; run run.sh there")
     return 0

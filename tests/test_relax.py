@@ -79,3 +79,29 @@ def test_thermostat_groups_cover_ions(tmp_path):
     script = (directory / "run.sh").read_text()
     assert "genion" in script
     assert '"SOLV" resname SOL POT CLA SOD' in script
+
+
+def test_patch_command_writes_a_relaxation_directory_that_can_run(popc_path, tmp_path):
+    """`patch --prepare-relaxation` has to leave behind everything run.sh reads.
+
+    The run script builds the topology by handing pdb2gmx one copy of each
+    species, so a directory without those templates stops at the first step.
+    """
+    from membranebuilder.cli import main
+
+    directory = tmp_path / "relaxation"
+    assert main([
+        "patch", "--lipid", str(popc_path), "--ratio", "1",
+        "--box", "45", "--area", "80",
+        "--prepare-relaxation", str(directory),
+        "-o", str(tmp_path / "made" / "patch.pdb"),
+    ]) == 0
+
+    for name in ("run.sh", "patch.gro", "POPC_template.pdb", "stages.txt", "npt.mdp"):
+        assert (directory / name).is_file(), f"{name} is missing from the run directory"
+    assert (tmp_path / "made" / "patch.pdb").is_file()
+
+    run = (directory / "run.sh").read_text()
+    for name in sorted(p.name for p in directory.glob("*_template.pdb")):
+        species = name.removesuffix("_template.pdb")
+        assert species in run
