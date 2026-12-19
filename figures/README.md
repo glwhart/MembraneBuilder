@@ -27,6 +27,22 @@ enough that no two atoms overlap, equilibrated until it finds its own area per
 lipid, and copied. The lipids in panels 1 and 2 are the same 180 molecules; what
 changes is the box. The grey lines in panel 3 show where copies meet.
 
+**compare.typ** — where three builders leave a membrane. Each program was
+asked for the same 400 Å footprint and given the same POPC template. The
+horizontal axis is the area per lipid, computed identically for all three as
+twice the requested footprint, for the two leaflets, divided by the lipids the
+program placed, so no estimate enters it; the shaded band is what experiment
+gives POPC at 303 K, 64.3 ± 1.3 Å². The vertical axis is the shortest
+distance between heavy atoms of two different lipids, on a logarithmic scale,
+with a dashed line at the length of a carbon–carbon bond. The grid program is
+too dense and already below that line. PACKMOL reaches the right density and
+leaves atoms 0.13 Å apart. Only one point is in both the band and above the
+line.
+
+**main.typ** — the paper's one figure, which is layout only: it places
+steps.svg, tiling.svg and compare.svg as panels a, b and c. Every number in it
+lives in those three files, so a number is changed in one place.
+
 **hole.typ** — how the hole for a protein is decided. Both panels hold the same
 membrane, a 2×2 tiling of the relaxed patch, and the same protein, KcsA, drawn
 as the cross section of its heavy atoms through the bilayer. The dots are the

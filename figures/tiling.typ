@@ -97,6 +97,6 @@
 })
 
 #grid(columns: 2, column-gutter: 24pt, row-gutter: 7pt,
-  [*a*#h(4pt)one relaxed patch], [*b*#h(4pt)the patch, and one copy of it],
+  [one relaxed patch], [the patch, and one copy of it],
   panel-a, panel-b,
 )

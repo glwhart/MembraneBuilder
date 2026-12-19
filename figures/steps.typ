@@ -9,7 +9,7 @@
 // the box. All three panels are drawn at one scale, so the shrink is the
 // picture, not a caption.
 
-#set page(width: auto, height: auto, margin: 10pt, fill: white)
+#set page(width: auto, height: auto, margin: 6pt, fill: white)
 #set text(font: ("Helvetica Neue", "Helvetica", "Arial"), size: 8.5pt)
 
 #let ang = 0.86pt          // one angstrom on the page
