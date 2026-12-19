@@ -191,3 +191,57 @@ footprint. Ours leaves 2.68 Å at every size, which is the equilibrated patch's
 own minimum and cannot be made worse by tiling. The closest lipid atom to the
 protein is 2.40 Å in ours by construction, and between 2.2 and 5.2 Å in the
 published program depending on where the bounding rectangle happens to fall.
+
+## 18 December 2026: what one tile costs to relax, against how big it is
+
+Six patches, built the same way and taken through the same pipeline one after
+another on one V100. The rate is from the constant-pressure run at the end, cut
+to half a nanosecond here because what is wanted is the rate and not the answer.
+The wall clock is the whole pipeline: minimize, compress in stages, solvate,
+warm, then that half nanosecond.
+
+| lipids | atoms | ns/day | pipeline | atoms × ns/day |
+|---|---|---|---|---|
+| 32 | — | — | died in the GPU | — |
+| 48 | — | — | died in the GPU | — |
+| 72 | 28,119 | 414 | 19 min | 11.6 M |
+| 128 | 48,595 | 253 | 23 min | 12.3 M |
+| 180 | 69,840 | 187 | 34 min | 13.1 M |
+| 264 | 104,040 | 129 | 47 min | 13.4 M |
+
+The last column is the test of linearity. If the cost per atom were constant it
+would be constant too. It rises by 15% across a range of 3.7 in size, so the
+larger tiles are slightly cheaper per atom, which is the GPU being kept busier.
+Over this range the relaxation is linear in atoms to within that, and halving
+the tile's footprint halves what the equilibration costs. There is no floor
+here where a smaller tile stops paying, at least not on this GPU above 72
+lipids.
+
+Most of a tile is water. The 180-lipid tile is 69,840 atoms of which 45,720 are
+water, because the slab's thickness is set by hydration while its footprint is
+what shrinking changes, so atoms fall with the area and nothing else.
+
+The two smallest tiles, 32 and 48 lipids, both stopped during the dry
+compression with a CUDA illegal memory access rather than a GROMACS error, so
+what failed was the run and not obviously the idea. They are being repeated
+with the integrator on the host.
+
+## 18 December 2026: PACKMOL on the same bilayers
+
+Pure POPC, no protein, packed at the experimental 64 Å² per lipid with the
+standard leaflet constraints and PACKMOL's default 2.0 Å tolerance.
+
+| footprint | lipids | time | verdict |
+|---|---|---|---|
+| 100 Å | 312 | 41 min | ended without perfect packing |
+| 150 Å | 704 | 81 min | ended without perfect packing |
+
+Both wrote a structure, because PACKMOL writes the best solution it found
+whether or not that solution meets the tolerance, and both printed its advice
+for the case: raise nloop and run again. That is the loop the paper describes,
+and here it starts at 312 lipids and 41 minutes, on a membrane a twentieth the
+footprint of the one this method is for.
+
+Two runs are open on that. One repeats the 100 Å bilayer with four and eight
+times the search, to see whether more searching fixes it. The other gives a
+400 Å bilayer four times the search and a week of wall clock.
