@@ -1,0 +1,167 @@
+// Supplementary material for the MembraneBuilder applications note.
+//
+// Build:  typst compile --root . paper/supplement.typ paper/supplement.pdf
+//
+// Everything here is measured, and the measurements are recorded with their
+// dates in RESULTS.md in the repository.
+
+#set page(paper: "us-letter", margin: 1in, numbering: "S1")
+#set text(font: ("Times New Roman", "Times", "Liberation Serif"), size: 11pt)
+#set par(justify: true, leading: 0.65em, first-line-indent: 1.5em)
+#show heading: it => block(above: 1.2em, below: 0.6em, text(size: 11pt, weight: "bold", it.body))
+#set heading(numbering: "S1")
+#show figure.caption: it => block(width: 100%, align(left, text(size: 9.5pt, it)))
+
+#align(center)[
+  #text(size: 13pt, weight: "bold")[
+    Supplementary material for \
+    MembraneBuilder: large lipid bilayers built by tiling one equilibrated patch
+  ]
+  #v(0.5em)
+  #text(size: 11pt)[Cayson J. Hamilton and Gus L. W. Hart]
+]
+
+#v(1em)
+
+= Simulation settings
+
+Every run used GROMACS @Abraham:2015 with the CHARMM36 July 2022 port and TIP3P water at
+303.15 K. Electrostatics were treated with particle-mesh Ewald at a 1.2 nm real-space cutoff.
+Van der Waals interactions used a force switch between 1.0 and 1.2 nm with no dispersion
+correction, which is what the CHARMM36 lipid parameters were fitted with @Klauda:2010. Bonds
+to hydrogen were constrained with LINCS and the timestep was 2 fs. Temperature was held by
+velocity rescaling and pressure by the C-rescale barostat, coupled semiisotropically at 1 bar
+with the in-plane box free, so the membrane sets its own area. The input files are written by
+the program and are in the repository.
+
+= The area per lipid does not remember the compression
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    align: (left, center, center),
+    stroke: none,
+    table.hline(),
+    table.header[*Patch*][*Starting area (Å#super[2])*][*Equilibrated area (Å#super[2])*],
+    table.hline(),
+    [POPC, 180 lipids], [66], [64.7 ± 0.9],
+    [POPC, 180 lipids], [66], [64.4 ± 1.4],
+    [POPC, 180 lipids], [66], [64.0 ± 1.2],
+    [POPC, 180 lipids], [80], [64.5 ± 0.6],
+    [POPC, 180 lipids], [55], [65.6 ± 1.7],
+    [POPC, 1,620 lipids, 3 × 3 tiling], [the relaxed patch], [63.7 ± 0.2],
+    [POPE:POPG 3:1, 180 lipids], [70], [56.2 ± 1.2],
+    table.hline(),
+  ),
+  caption: [Means and standard deviations over the last quarter of each run, 40 or 60 ns.
+  Experiment puts POPC at 64.3 ± 1.3 Å#super[2] at this temperature @Kucerka:2011, and a
+  published CHARMM36 study puts POPE:POPG 3:1 at 57.1 ± 0.6 Å#super[2] @BlancoGonzalez:2024.],
+) <tab:areas>
+
+= How large the patch should be
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto, auto),
+    align: (center, center, center, center, center),
+    stroke: none,
+    table.hline(),
+    table.header[*Lipids*][*Atoms*][*ns/day*][*25 ns costs*][*Å#super[2] per lipid*],
+    table.hline(),
+    [32], [12,328], [1,563], [23 min], [67.3],
+    [128], [48,817], [587], [61 min], [65.4],
+    [180], [69,759], [430], [84 min], [64.2],
+    [264], [103,623], [309], [116 min], [65.5],
+    table.hline(),
+  ),
+  caption: [One L40S GPU, same protocol throughout. The three largest patches agree with each
+  other and with experiment. The smallest is three Å#super[2] high and outside the experimental
+  band, which is the finite-size error a box that small is expected to have. Two further sizes,
+  48 and 72 lipids, did not complete: at that width the staged dry compression fails inside the
+  GPU, and stripping water from the hydrophobic core of so thin a slab removes nearly all of
+  it.],
+) <tab:sizes>
+
+= What the alternatives produce
+
+PACKMOL @Martinez:2009 was given the standard leaflet constraints, a 2.0 Å tolerance, and the
+experimental area per lipid. At every footprint it ended without perfect packing, which is its
+own phrase, and wrote out the best structure it had found.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto, auto),
+    align: (center, center, center, center, center),
+    stroke: none,
+    table.hline(),
+    table.header[*Footprint*][*Lipids*][*Search*][*Time*][*Closest pair (Å)*],
+    table.hline(),
+    [100 Å], [312], [default], [41 min], [0.48],
+    [100 Å], [312], [4×], [21 min], [0.38],
+    [100 Å], [312], [8×], [42 min], [0.48],
+    [150 Å], [704], [default], [81 min], [0.34],
+    [200 Å], [1,250], [default], [4 h], [0.15],
+    [400 Å], [5,000], [4×], [4 h 53 min], [0.13],
+    table.hline(),
+  ),
+  caption: [Searching harder does not help. The closest pair is the shortest distance between
+  heavy atoms of two different lipids.],
+) <tab:packmol>
+
+The membranes from three builders were then put to the first test any built membrane has to
+pass. The lipids were kept and everything else discarded, and the same steepest descents was
+run on each.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto),
+    align: (left, center, center, left),
+    stroke: none,
+    table.hline(),
+    table.header[*Builder*][*Lipids*][*Steps*][*Ended*],
+    table.hline(),
+    [MembraneBuilder], [1,542], [8], [converged, $F_"max" < 1000$],
+    [grid placement], [1,328], [372], [converged, $F_"max" < 1000$],
+    [PACKMOL], [1,250], [11], [stalled at machine precision],
+    table.hline(),
+  ),
+  caption: [Our membrane is already a minimum, because the lipids are the ones the patch
+  equilibrated and tiling does not move them relative to each other. The grid structure settles
+  an order of magnitude higher in energy as its constricted bonds relax. PACKMOL's cannot be
+  minimized: two atoms a fifth of an angstrom apart put the potential energy near
+  #sym.tilde$10^17$ kJ/mol, where a step of any size overshoots.],
+) <tab:minimize>
+
+= Cutting the hole for a protein
+
+#figure(
+  image("/figures/hole.svg", width: 92%),
+  caption: [*How the hole for a protein is decided.* Both panels hold the same membrane, a
+  2 × 2 tiling of the relaxed patch, and the same protein, KcsA, drawn as the cross section of
+  its heavy atoms through the bilayer. The dots are the head groups of one leaflet, and the
+  window held 191 of them before the protein went in. (a) A lipid goes if any of its atoms
+  falls inside the rectangle spanning the protein's extreme $x$ and $y$, which leaves the 119
+  drawn here; the dashed line is that rectangle. (b) A lipid goes if one of its heavy atoms
+  comes within 2.4 Å of the protein, which leaves 159. The 40 dots that are in (b) and not in
+  (a) are lipids the rectangle takes out and the protein is not in the way of. Removing them
+  leaves about 2,500 Å#super[2] of bare membrane per leaflet that has to close during
+  equilibration, and the gap grows for a complex that is not convex. The closest lipid heavy
+  atom to the protein is 2.4 Å in (b) and 3.2 Å in (a), so the extra space the rectangle clears
+  is not clearance.],
+) <fig:hole>
+
+= Why the molecule list is read from the structure
+
+A GROMACS topology's `[ molecules ]` section is a list of names and counts, and `grompp` walks
+the coordinate file alongside it by position alone. If a mixed membrane comes out with its
+species interleaved while the topology lists them grouped, every molecule past the first
+disagreement is given another species' parameters. `grompp` does notice, but it reports all of
+it under a single warning, which `-maxwarn` then suppresses along with the warnings a user
+means to allow. MembraneBuilder therefore groups the finished structure by species and derives
+the molecule list from that structure rather than from the recipe, which also covers the case
+where carving a protein hole splits one species into two runs. The run script it writes stops
+on that particular warning instead of passing it.
+
+#v(1em)
+#set text(size: 9.5pt)
+#bibliography("paper.bib", title: "References", style: "harvard-cite-them-right")
