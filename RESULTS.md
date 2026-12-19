@@ -210,12 +210,10 @@ warm, then that half nanosecond.
 | 264 | 104,040 | 129 | 47 min | 13.4 M |
 
 The last column is the test of linearity. If the cost per atom were constant it
-would be constant too. It rises by 15% across a range of 3.7 in size, so the
-larger tiles are slightly cheaper per atom, which is the GPU being kept busier.
-Over this range the relaxation is linear in atoms to within that, and halving
-the tile's footprint halves what the equilibration costs. There is no floor
-here where a smaller tile stops paying, at least not on this GPU above 72
-lipids.
+would be constant too. It rises by 15% across a range of 3.7 in size, which is
+the GPU being kept busier by the larger tiles. So over this range the
+relaxation is linear in atoms to within 15%, and halving the tile's footprint
+very nearly halves the wall clock the equilibration takes.
 
 Most of a tile is water. The 180-lipid tile is 69,840 atoms of which 45,720 are
 water, because the slab's thickness is set by hydration while its footprint is
@@ -268,12 +266,13 @@ apart, all inside the experimental 64.3 ± 1.3 Å² (Kučerka 2011). The 32-lipi
 tile gives 67.3 Å², three above the converged value and outside that band,
 which is the finite-size error a box that small is expected to have.
 
-The small tile does not even pay for itself. Multiplying atoms by ns/day gives
-28.7, 30.0 and 32.1 million at 128, 180 and 264 lipids, so the cost per atom
-falls slowly as the tile grows. At 32 lipids it is 19.3 million, a third worse
-per atom than at 128, because the GPU is no longer being given enough work to
-fill a step. The saving from halving the footprint stops being proportional
-exactly where someone would want it.
+A smaller tile does save wall clock, but less than its size suggests. Going
+from 128 lipids to 32 takes four times as many atoms out and cuts the run from
+61 minutes to 23, a factor of 2.7. The reason is that the GPU stops being given
+enough work to fill a step: atoms times ns/day is 28.7, 30.0 and 32.1 million at
+128, 180 and 264 lipids and only 19.3 million at 32. So the shortfall is real,
+and it is a caveat on shrinking the tile rather than a reason to grow it. In
+wall clock the big tile costs more, 116 minutes against 23.
 
 Below 128 lipids the pipeline is not reliable. The 48-lipid tile stopped during
 a dry compression stage with a CUDA illegal memory access, on the L40S under
@@ -284,7 +283,9 @@ that size is thin enough that taking the water out of the core takes nearly all
 of it, and the result is an interdigitated bilayer at 57.5 Å² with its
 phosphate planes 31.9 Å apart and leaflets of 39 and 33.
 
-So the tile should be 128 lipids at the least and there is no reason to go
-below 180. Going larger costs linearly and buys a longer period in the finished
-membrane, which is the only thing the tile's footprint decides once the density
-has converged.
+So the tile should be at least 128 lipids, and 180 is the size we use. The
+whole range costs between 20 minutes and 2 hours of one GPU, once per
+composition, which is small next to everything else in setting up a run, so the
+size should be chosen on the density and the period rather than on the clock.
+Going larger costs proportionally more wall clock and buys only a longer period
+in the finished membrane, and we have no measurement saying we need one.
