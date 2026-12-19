@@ -245,3 +245,46 @@ footprint of the one this method is for.
 Two runs are open on that. One repeats the 100 Å bilayer with four and eight
 times the search, to see whether more searching fixes it. The other gives a
 400 Å bilayer four times the search and a week of wall clock.
+
+## 19 December 2026: how big the tile should be
+
+The same six patches, this time taken all the way through on an L40S with the
+constant-pressure run at its full 25 ns, which is what a tile really costs.
+
+| lipids | atoms | ns/day | the 25 ns run | A²/lipid | phosphate planes | closest pair |
+|---|---|---|---|---|---|---|
+| 32 | 12,328 | 1,563 | 23 min | 67.3 | 37.5 Å | 2.42 Å |
+| 48 | — | — | crashed | — | — | — |
+| 72 | — | — | never hydrated | — | — | — |
+| 128 | 48,817 | 587 | 61 min | 65.4 | 38.3 Å | 2.46 Å |
+| 180 | 69,759 | 430 | 84 min | 64.2 | 38.9 Å | 2.45 Å |
+| 264 | 103,623 | 309 | 116 min | 65.5 | 38.4 Å | 2.43 Å |
+
+Three things come out of it.
+
+The answer converges by 128 lipids. At 128, 180 and 264 the area per lipid is
+65.4, 64.2 and 65.5 Å² and the phosphate planes are 38.3, 38.9 and 38.4 Å
+apart, all inside the experimental 64.3 ± 1.3 Å² (Kučerka 2011). The 32-lipid
+tile gives 67.3 Å², three above the converged value and outside that band,
+which is the finite-size error a box that small is expected to have.
+
+The small tile does not even pay for itself. Multiplying atoms by ns/day gives
+28.7, 30.0 and 32.1 million at 128, 180 and 264 lipids, so the cost per atom
+falls slowly as the tile grows. At 32 lipids it is 19.3 million, a third worse
+per atom than at 128, because the GPU is no longer being given enough work to
+fill a step. The saving from halving the footprint stops being proportional
+exactly where someone would want it.
+
+Below 128 lipids the pipeline is not reliable. The 48-lipid tile stopped during
+a dry compression stage with a CUDA illegal memory access, on the L40S under
+GROMACS 2025.3 and again on a V100 under 2024.3 with the integrator moved to
+the host, so it is the small box rather than one machine. The 72-lipid tile ran
+to the end but came out with 92 water molecules in it, because the dry patch at
+that size is thin enough that taking the water out of the core takes nearly all
+of it, and the result is an interdigitated bilayer at 57.5 Å² with its
+phosphate planes 31.9 Å apart and leaflets of 39 and 33.
+
+So the tile should be 128 lipids at the least and there is no reason to go
+below 180. Going larger costs linearly and buys a longer period in the finished
+membrane, which is the only thing the tile's footprint decides once the density
+has converged.
