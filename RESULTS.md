@@ -289,3 +289,31 @@ composition, which is small next to everything else in setting up a run, so the
 size should be chosen on the density and the period rather than on the clock.
 Going larger costs proportionally more wall clock and buys only a longer period
 in the finished membrane, and we have no measurement saying we need one.
+
+## 19 December 2026: what PACKMOL hands back
+
+The structures from the runs above, measured the same way as everything else.
+
+| footprint | lipids | search | time | verdict | A²/lipid | closest pair |
+|---|---|---|---|---|---|---|
+| 100 Å | 312 | default | 41 min | no perfect packing | 62.7 | 0.48 Å |
+| 100 Å | 312 | 4× | 21 min | no perfect packing | 62.9 | 0.38 Å |
+| 100 Å | 312 | 8× | 42 min | no perfect packing | 62.7 | 0.48 Å |
+| 150 Å | 704 | default | 81 min | no perfect packing | 64.9 | 0.34 Å |
+| 200 Å | 1,250 | default | 4 h, stopped | no structure finished | 64.4 | 0.15 Å |
+
+The density is right, which is the thing PACKMOL is good at and the thing the
+grid route gets wrong. What it cannot do is the other half. Two heavy atoms of
+different lipids end up between 0.15 and 0.48 Å apart, which is not a close
+contact but two atoms in the same place, and nothing that starts there survives
+a minimization. PACKMOL knows it has failed and says so, writes its best
+attempt anyway, and advises raising nloop and running again. Taking that advice
+at four and eight times the search changed the closest contact from 0.48 Å to
+0.38 and back to 0.48. The loop does not converge, and that is the cost the
+paper is really describing.
+
+For comparison, on the same measure, the published grid program leaves 1.48 Å
+and this one leaves 2.68 Å.
+
+PACKMOL-Memgen is installed on the cluster but its executable bit is not set
+for us, so it could not be run.
