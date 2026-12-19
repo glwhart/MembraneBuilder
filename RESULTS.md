@@ -317,3 +317,30 @@ and this one leaves 2.68 Å.
 
 PACKMOL-Memgen is installed on the cluster but its executable bit is not set
 for us, so it could not be run.
+
+## 19 December 2026: the first minimization
+
+The membranes from all three builders at a 200 Å footprint, the lipids kept and
+everything else thrown away, the same steepest descents for each, on CPU.
+
+| builder | lipids | steps | potential energy | ended |
+|---|---|---|---|---|
+| this one | 1,542 | 8 | 4.6 × 10⁴ kJ/mol | converged, Fmax < 1000 |
+| the grid program | 1,328 | 372 | 4.5 × 10⁵ kJ/mol | converged, Fmax < 1000 |
+| PACKMOL | 1,250 | 11 | 2.8 × 10¹⁷ kJ/mol | stalled at machine precision |
+
+Our membrane is already a minimum: eight steps and it is there, because the
+lipids are the ones the patch equilibrated and tiling does not move them
+relative to each other. The grid program's needs 372 steps and settles an order
+of magnitude higher, which is the squeezed bonds relaxing. PACKMOL's cannot be
+minimized at all. Two atoms a fifth of an angstrom apart put the energy at
+10¹⁷ kJ/mol, where the forces are large enough that a step of any size
+overshoots, so the minimizer stops against machine precision with the overlap
+still there. That is the structure that kills the run, measured.
+
+## 19 December 2026: PACKMOL on a membrane the size we need
+
+The 400 Å bilayer, 5,000 lipids, with four times the default search, ran for
+4 hours 53 minutes and ended without perfect packing. It stopped on its own
+rather than running out of wall clock, so more time would not have helped. Four
+footprints, from 100 Å to 400 Å, and it never once satisfied its own tolerance.
