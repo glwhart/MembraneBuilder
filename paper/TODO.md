@@ -5,7 +5,6 @@ The text is written and every number in it comes from our own runs, recorded wit
 
 ## Before submission
 
-- **Acknowledgements and funding.** Both say TBD.
 - **A tagged release and an archive DOI.** Bioinformatics wants the software available for two
   years after publication. The release is cut and the DOI minted once the numbers are final,
   not before.
@@ -20,11 +19,6 @@ The text is written and every number in it comes from our own runs, recorded wit
 
 ## Judgement calls worth a second opinion
 
-- **Naming the earlier version.** The Results say that grid placement with laterally
-  constricted lipids "is how an earlier version of this program worked", and panel c of the
-  figure carries its numbers. That is transparent about why the rewrite exists, and a reviewer
-  who finds the repository's history will not have to ask. It also puts a co-author's earlier
-  code in the comparison. Striking it is one clause and one data point.
 - **The supplement names KcsA's hole figure and four tables.** If the note runs long in
   Oxford's template, the first thing to move is the cost paragraph's detail.
 
@@ -46,3 +40,11 @@ The text is written and every number in it comes from our own runs, recorded wit
 - **Author list and order.** Hamilton then Hart (Gus, 17 Dec 2026).
 - **One figure, three panels** (Gus, 19 Dec 2026). The protein-hole figure and the tables moved
   to the supplement.
+- **Acknowledgements and funding** (Gus, 19 Dec 2026). No grant supported this work directly,
+  but CZI funded the group for two years and the work is cryo-EM related, so the funding line
+  follows MotorBench: "funded in part by the Chan Zuckerberg Initiative (CZI)", no award number.
+  Acknowledgements credit BYU's Office of Research Computing, the College for undergraduate
+  participation, Samuel Bills and Brenden Stark, and Dennis Della Corte and Grant J. Jensen.
+- **Naming the earlier version stays** (Gus, 19 Dec 2026). The Results clause saying grid
+  placement with laterally constricted lipids "is how an earlier version of this program
+  worked", and its data point in panel c, are correct and stay in.

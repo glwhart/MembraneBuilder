@@ -202,9 +202,14 @@ distribute the patches used here with the program and intend to add others.
 #v(1em)
 
 #text(size: 9.5pt)[
-*Acknowledgements.* TBD.
+*Acknowledgements.* We acknowledge the Brigham Young University Office of Research
+Computing for the computational resources that supported this work. We also thank the
+College of Computational, Mathematical, and Physical Sciences at BYU for supporting
+undergraduate student participation in this research. We thank Samuel Bills
+and Brenden Stark for the Type IV secretion system simulations that the builder was written
+for, and Dennis Della Corte and Grant J. Jensen for discussions.
 
-*Funding.* TBD.
+*Funding.* This research was funded in part by the Chan Zuckerberg Initiative (CZI).
 
 *Conflict of interest.* None declared.
 ]
