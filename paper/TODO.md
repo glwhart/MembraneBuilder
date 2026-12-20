@@ -13,9 +13,11 @@ The text is written and every number in it comes from our own runs, recorded wit
   rewrite goes back as a pull request, the URL changes.
 - **Cayson's agreement to the MIT license.** The file is in the repository with both authors
   and Brigham Young University on the copyright line.
-- **Format.** Written here as one column on US letter, five pages. Oxford's template is two
-  columns and roughly twice as dense, so this should land inside their four, but it has not
-  been set in their template.
+- **Format: checked, it fits.** `python3 paper/make-oup.py` sets the note in Oxford's
+  oup-authoring-template, which ships with TeX Live, and compiles it. At the full-page trim
+  Bioinformatics uses it comes to four pages with the last one nearly empty, so there is room.
+  At the smallest, book-sized trim, which the journal does not use, the references spill onto a
+  fifth page. The Typst file stays the source; the LaTeX is generated and not committed.
 
 ## Judgement calls worth a second opinion
 
