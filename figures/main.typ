@@ -13,8 +13,8 @@
 
 #let label(it) = text(weight: "bold", size: 9.5pt)[#it]
 
-#let steps-w = 272pt
-#let compare-w = 178pt
+#let steps-w = 285pt
+#let compare-w = 175pt
 #let tiling-w = 360pt
 
 #grid(

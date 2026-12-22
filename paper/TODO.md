@@ -36,6 +36,26 @@ The text is written and every number in it comes from our own runs, recorded wit
 
 ## Decisions
 
+- **Third draft, from the 22 December markup** (`paper/scan_22dec_0938.pdf`). Six more AI tells
+  rewritten. The stereocenter sentence in Implementation and the handedness sentence in Results
+  are both gone, struck together: "why say this?" beside the second once the first was cut. The
+  run-in heads are nouns throughout now (Placement, Relaxation, Tiling and carving), and the
+  figure caption's bold run-in title is dropped. "Builders" was marked as jargon, so the word is
+  "membrane builders" where it stands alone and "programs" in the comparison.
+- **The force field does not decide the area per lipid** (Gus, 22 Dec). Beside "the area per
+  lipid is the one the force field settles on" he wrote "the force field doesn't decide, the
+  researcher does." The claim stays, since it is the paper's point, but without the
+  personification: the area is "the one the patch equilibrated to rather than one supplied in
+  advance."
+- **"On this size problem the established membrane builders are inadequate."** Gus struck the
+  sentence that said we ran the established builders ourselves and offered four verbs in the
+  margin, "encompass?", "fail?", "don't work?", "are inadequate?". Took the last as the most
+  measured. The evidence that we ran them is still there, in the PACKMOL test.
+- **Figure 1, panel a is stacked** (Gus, 22 Dec: "maybe show 2 in a below rather than beside
+  1"). Steps 1 and 2 are the same 180 molecules, so putting them one above the other at one
+  scale makes the shrink a direct comparison, and step 3 sits beside both. The lipid dots in
+  panels a and b are darker, which he also asked for.
+
 - **Venue.** Bioinformatics applications note (Gus, 17 Dec 2026). Four pages, about 2,000 words
   with one figure, title page and short structured abstract and then text, software free to
   non-commercial users and available for two years.

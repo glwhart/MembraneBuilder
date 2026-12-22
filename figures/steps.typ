@@ -18,7 +18,7 @@
 #let copies = 3
 #let r-lipid = 1.8pt
 
-#let pale = rgb("#aab4c0")
+#let pale = rgb("#7b8795")
 #let ink = rgb("#1f2933")
 #let accent = rgb("#b3472f")
 
@@ -85,15 +85,16 @@
 
 #let cap(n, title, note) = [*#n*#h(4pt)#title \ #text(fill: ink.lighten(35%), note)]
 
-#grid(columns: 3, column-gutter: 18pt, row-gutter: 7pt,
-  align: (left + bottom, left + bottom, left + bottom),
-  cap[1][place][180 lipids, 90 Å² each \ one leaflet shown],
-  cap[2][relax][the same 180, now 63.1 Å²],
-  cap[3][tile][9 copies, 1620 lipids],
-)
-#v(4pt)
-#grid(columns: 3, column-gutter: 18pt, align: (left + top, left + top, left + top),
-  square(built-edge, placed),
-  square(relaxed-edge, relaxed),
-  tiled,
+#let step(n, title, note, picture) = block(breakable: false, {
+  cap(n, title, note)
+  v(4pt)
+  picture
+})
+
+#grid(columns: 2, column-gutter: 20pt, align: (left + top, left + top),
+  stack(spacing: 10pt,
+    step(1, [place], [180 lipids, 90 Å² each \ one leaflet shown], square(built-edge, placed)),
+    step(2, [relax], [the same 180, now 63.1 Å²], square(relaxed-edge, relaxed)),
+  ),
+  step(3, [tile], [9 copies, 1620 lipids], tiled),
 )

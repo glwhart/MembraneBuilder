@@ -16,7 +16,7 @@
 #let r-lipid = 2.9pt
 #let r-mark = 3.8pt
 
-#let pale = rgb("#aab4c0")
+#let pale = rgb("#7b8795")
 #let ink = rgb("#1f2933")
 #let accent = rgb("#b3472f")
 #let soft = rgb("#e0a898")
