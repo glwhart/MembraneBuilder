@@ -372,6 +372,7 @@ def prepare_relaxation(
             taus="1.0 1.0",
             refs=f"{temperature:g} {temperature:g}",
             define="",
+            refcoord="",
         )
     )
 

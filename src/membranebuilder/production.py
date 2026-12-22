@@ -11,6 +11,10 @@ molecules were given topologies when the patch was relaxed, so those `.itp`
 files are copied in and reused; the protein has none, so pdb2gmx builds one.
 Only after pdb2gmx has added the protein's hydrogens do the two become one
 coordinate file, in the order the topology gives.
+
+A membrane on its own takes neither of the protein's routes, and the script
+written for it says so step by step rather than calling pdb2gmx with a file
+that was never written.
 """
 
 from __future__ import annotations
@@ -119,20 +123,11 @@ grompp () {{
     rm -f "$log"
 }}
 
-echo "== 1. the protein: hydrogens and a topology =="
-# -chainsep ter splits on the TER records rather than on the chain column, which
-# matters as soon as a complex has more chains than there are letters.
-$GMX pdb2gmx -f protein.pdb -ff {force_field_name} -water tip3p \
-    -chainsep ter -ter no -ignh -ss no -merge no \
-    -o protein_h.gro -p topol.top -i posre_protein.itp
-
+{step_topology}
 echo "== 2. put the membrane into that topology =="
 python3 write_system_top.py
 
-echo "== 3. one coordinate file, in the order the topology now gives =="
-# The protein first, because its molecules were listed first; then the membrane
-# exactly as it was tiled.  The box comes from the membrane.
-$MB merge protein_h.gro membrane.gro -o system.gro
+{step_coordinates}
 
 echo "== 4. water, then take out whatever reached the hydrophobic core =="
 $GMX solvate -cp system.gro -cs spc216.gro -p topol.top -o solv_raw.gro
@@ -157,7 +152,58 @@ $GMX mdrun -deffnm em -ntmpi 1 -ntomp {cpus}
 $GMX select -s em.gro -on index.ndx \
     -select '"MEMB" not resname SOL POT CLA SOD' '"SOLV" resname SOL POT CLA SOD'
 
-echo "== 7. warm at fixed volume, protein held still =="
+{steps_equilibrate}
+echo "== {n_report}. what came out =="
+$MB report npt.gro --lipids $LIPIDS
+echo "The equilibrated system is npt.gro, and topol.top describes it."
+"""
+
+
+# The protein and the membrane reach GROMACS by different routes, and a membrane
+# with no protein in it takes neither of the protein's two.  pdb2gmx has nothing
+# to build a topology from, so the topology is written here; there is nothing to
+# merge the membrane with, so the tiled coordinates are the system; and there is
+# nothing to hold still, so the restrained stages are dropped rather than run
+# against an empty restraint file.
+
+TOPOLOGY_FROM_PROTEIN = r"""echo "== 1. the protein: hydrogens and a topology =="
+# -chainsep ter splits on the TER records rather than on the chain column, which
+# matters as soon as a complex has more chains than there are letters.
+$GMX pdb2gmx -f protein.pdb -ff {force_field_name} -water tip3p \
+    -chainsep ter -ter no -ignh -ss no -merge no \
+    -o protein_h.gro -p topol.top -i posre_protein.itp
+"""
+
+TOPOLOGY_WITHOUT_PROTEIN = r"""echo "== 1. a topology for the membrane alone =="
+# No protein, so there is no pdb2gmx topology for the membrane to be added to.
+# This is the file pdb2gmx would have left: the force field, water and ions, and
+# an empty molecule list.  The lipid includes and the molecules go in at step 2,
+# by the same script that would have put them into pdb2gmx's file.
+cat > topol.top <<'TOPOLOGY'
+; a membrane with no protein in it, written by membranebuilder
+#include "{force_field}/forcefield.itp"
+#include "{force_field}/tip3p.itp"
+#include "{force_field}/ions.itp"
+
+[ system ]
+a tiled membrane
+
+[ molecules ]
+; Compound        #mols
+TOPOLOGY
+"""
+
+COORDINATES_WITH_PROTEIN = r"""echo "== 3. one coordinate file, in the order the topology now gives =="
+# The protein first, because its molecules were listed first; then the membrane
+# exactly as it was tiled.  The box comes from the membrane.
+$MB merge protein_h.gro membrane.gro -o system.gro
+"""
+
+COORDINATES_WITHOUT_PROTEIN = r"""echo "== 3. the membrane is already the system =="
+cp membrane.gro system.gro
+"""
+
+EQUILIBRATE_WITH_PROTEIN = r"""echo "== 7. warm at fixed volume, protein held still =="
 grompp -f nvt.mdp -c em.gro -r em.gro -p topol.top -n index.ndx -o nvt.tpr -maxwarn 5
 $GMX mdrun -deffnm nvt -ntmpi 1 -ntomp {cpus} $GPU
 
@@ -170,12 +216,16 @@ echo "== 9. release the protein =="
 grompp -f npt.mdp -c npt_posres.gro -t npt_posres.cpt -p topol.top -n index.ndx \
     -o npt.tpr -maxwarn 5
 $GMX mdrun -deffnm npt -ntmpi 1 -ntomp {cpus} $GPU
-
-echo "== 10. what came out =="
-$MB report npt.gro --lipids $LIPIDS
-echo "The equilibrated system is npt.gro, and topol.top describes it."
 """
 
+EQUILIBRATE_WITHOUT_PROTEIN = r"""echo "== 7. warm at fixed volume =="
+grompp -f nvt.mdp -c em.gro -p topol.top -n index.ndx -o nvt.tpr -maxwarn 5
+$GMX mdrun -deffnm nvt -ntmpi 1 -ntomp {cpus} $GPU
+
+echo "== 8. let the box breathe, and the area per lipid settle =="
+grompp -f npt.mdp -c nvt.gro -t nvt.cpt -p topol.top -n index.ndx -o npt.tpr -maxwarn 5
+$GMX mdrun -deffnm npt -ntmpi 1 -ntomp {cpus} $GPU
+"""
 
 def prepare_production(
     directory,
@@ -256,20 +306,23 @@ def prepare_production(
     (directory / "nvt.mdp").write_text(
         mdp.EQUILIBRATE_NVT.format(
             steps=int(round(nvt_ps / 0.001)), temperature=f"{temperature:g}", seed=seed,
-            groups=groups, taus="1.0 1.0", refs=refs, define="define = -DPOSRES\n",
+            groups=groups, taus="1.0 1.0", refs=refs,
+            define="define = -DPOSRES\n" if protein is not None else "",
         )
     )
-    (directory / "npt_posres.mdp").write_text(
-        mdp.EQUILIBRATE_NPT.format(
-            steps=int(round(npt_posres_ps / 0.002)),
-            temperature=f"{temperature:g}", groups=groups, taus="1.0 1.0", refs=refs,
-            define="define = -DPOSRES\n",
+    if protein is not None:
+        (directory / "npt_posres.mdp").write_text(
+            mdp.EQUILIBRATE_NPT.format(
+                steps=int(round(npt_posres_ps / 0.002)),
+                temperature=f"{temperature:g}", groups=groups, taus="1.0 1.0", refs=refs,
+                define="define = -DPOSRES\n",
+                refcoord="refcoord-scaling      = com\n",
+            )
         )
-    )
     (directory / "npt.mdp").write_text(
         mdp.EQUILIBRATE_NPT.format(
             steps=int(round(npt_ns * 1000.0 / 0.002)), temperature=f"{temperature:g}",
-            groups=groups, taus="1.0 1.0", refs=refs, define="",
+            groups=groups, taus="1.0 1.0", refs=refs, define="", refcoord="",
         )
     )
 
@@ -277,13 +330,27 @@ def prepare_production(
         WRITE_SYSTEM_TOP.format(lipid_itps=repr(includes))
     )
 
+    force_field_name = force_field[:-3] if force_field.endswith(".ff") else force_field
+    if protein is not None:
+        step_topology = TOPOLOGY_FROM_PROTEIN.format(force_field_name=force_field_name)
+        step_coordinates = COORDINATES_WITH_PROTEIN
+        steps_equilibrate = EQUILIBRATE_WITH_PROTEIN.format(cpus=cpus)
+        n_report = 10
+    else:
+        step_topology = TOPOLOGY_WITHOUT_PROTEIN.format(force_field=force_field)
+        step_coordinates = COORDINATES_WITHOUT_PROTEIN
+        steps_equilibrate = EQUILIBRATE_WITHOUT_PROTEIN.format(cpus=cpus)
+        n_report = 9
+
     script = directory / "run.sh"
     script.write_text(
         RUN_SCRIPT.format(
             job_name=job_name, walltime=walltime, cpus=cpus, memory=memory,
             extra_sbatch=extra_sbatch, gromacs_module=gromacs_module,
             python_module=python_module,
-            force_field_name=force_field[:-3] if force_field.endswith(".ff") else force_field,
+            step_topology=step_topology,
+            step_coordinates=step_coordinates.rstrip("\n"),
+            steps_equilibrate=steps_equilibrate.rstrip("\n"), n_report=n_report,
             lipid_list=" ".join(names), gpu_flags=gpu_flags,
             cation=cation, anion=anion, salt_molar=f"{salt_molar:g}",
         )

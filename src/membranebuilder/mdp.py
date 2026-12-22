@@ -77,6 +77,16 @@ nstxout-compressed      = 5000
 # change in the plane and along the normal separately, which is what a membrane
 # needs: the area is free while the pressure across the bilayer is held.  The
 # area at the end is a result of this run, not a setting anywhere.
+#
+# Whoever sets {define} to -DPOSRES must also set {refcoord} to
+# "refcoord-scaling = com".  Position restraints hold atoms to absolute
+# reference coordinates, and if those references do not scale with the box,
+# every contraction pulls the restrained atoms off them.  The restraint forces
+# then push the pressure further down and the barostat contracts again.  We
+# watched that collapse a 5.3-million-atom box: the per-step scaling went from
+# 0.988 to 0.932 in two hundred steps and the run segfaulted.  grompp warns
+# about it, but the warning arrives among others this protocol means to allow,
+# and -maxwarn swallows the lot.
 EQUILIBRATE_NPT = (
     """; the run that sets the area per lipid
 {define}integrator              = md
@@ -91,7 +101,7 @@ pcoupltype              = semiisotropic
 tau-p                   = 5.0
 ref-p                   = 1.0 1.0
 compressibility         = 4.5e-5 4.5e-5
-constraints             = h-bonds
+{refcoord}constraints             = h-bonds
 constraint-algorithm    = LINCS
 nstxout-compressed      = 5000
 nstenergy               = 1000
