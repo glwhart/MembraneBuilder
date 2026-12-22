@@ -36,6 +36,18 @@ The text is written and every number in it comes from our own runs, recorded wit
 
 ## Decisions
 
+- **Fourth draft, from the red/blue markup** (`paper/scan_22dec_1438.pdf`, marks on the second
+  -> third draft diff). The Summary no longer blames established builders for taking a density
+  from the user: "not a problem in and of itself. The bad placement is the problem." Its
+  "13.9 million atoms" is rounded to fourteen million ("too specific" for a summary; the exact
+  figure stays in Results). "Simulated against its own periodic images" was queried with
+  "against?" and is now "spent its equilibration surrounded by". The figure caption gets a
+  plain title back: "you can still have a title/heading, just don't use this style, which is a
+  strong AI tell" -- the tell was the three-part announcement, not the bold run-in.
+- **Area per lipid is not a density** (judgment call, 22 Dec). In the Conclusion he inserted
+  "densities of" before "65.4, 64.2 and 65.5 A^2". Those numbers are areas, so the insertion
+  went in as "areas per lipid of". The Summary's "a density of lipids" is his wording and is
+  dimensionally right, so it stands.
 - **Third draft, from the 22 December markup** (`paper/scan_22dec_0938.pdf`). Six more AI tells
   rewritten. The stereocenter sentence in Implementation and the handedness sentence in Results
   are both gone, struck together: "why say this?" beside the second once the first was cut. The
