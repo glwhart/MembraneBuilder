@@ -47,6 +47,9 @@ The text is written and every number in it comes from our own runs, recorded wit
   follows MotorBench: "funded in part by the Chan Zuckerberg Initiative (CZI)", no award number.
   Acknowledgements credit BYU's Office of Research Computing, the College for undergraduate
   participation, Samuel Bills and Brenden Stark, and Dennis Della Corte and Grant J. Jensen.
-- **Naming the earlier version stays** (Gus, 19 Dec 2026). The Results clause saying grid
-  placement with laterally constricted lipids "is how an earlier version of this program
-  worked", and its data point in panel c, are correct and stay in.
+- **No revision history in the note** (Gus, 21 Dec 2026, reversing 19 Dec). Beside the Results
+  clause that called grid placement "how an earlier version of this program worked" he wrote
+  "no history please", and beside "dropped rather than squeezed" in Implementation, "Are we
+  referring to v.1 of membrane builder? The reader does not know about that." Both allusions
+  are gone. The grid data point in panel c stays, described by what the method does and not by
+  whose program it was, which is how the supplement already had it.

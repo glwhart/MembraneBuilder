@@ -142,8 +142,9 @@ run on each.
   window held 191 of them before the protein went in. (a) A lipid goes if any of its atoms
   falls inside the rectangle spanning the protein's extreme $x$ and $y$, which leaves the 119
   drawn here; the dashed line is that rectangle. (b) A lipid goes if one of its heavy atoms
-  comes within 2.4 Å of the protein, which leaves 159. The 40 dots that are in (b) and not in
-  (a) are lipids the rectangle takes out and the protein is not in the way of. Removing them
+  comes within 2.4 Å of the protein, which leaves 159. The 40 dots drawn dark in (b) are the
+  ones that are not in (a): lipids the rectangle takes out and the protein is not in the way
+  of, so that the three counts can be read off the picture. Removing them
   leaves about 2,500 Å#super[2] of bare membrane per leaflet that has to close during
   equilibration, and the gap grows for a complex that is not convex. The closest lipid heavy
   atom to the protein is 2.4 Å in (b) and 3.2 Å in (a), so the extra space the rectangle clears

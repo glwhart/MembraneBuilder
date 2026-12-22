@@ -12,12 +12,10 @@ typst compile --root . paper/supplement.typ paper/supplement.pdf
 gs -dBATCH -dNOPAUSE -q -sDEVICE=pdfwrite -dPDFSETTINGS=/prepress \
    -sOutputFile=paper/review.pdf paper/paper.pdf paper/supplement.pdf
 
-# gs 10 refuses to read a file from -c without -dNOSAFER, so the page count
-# comes from the PDF's own page tree instead.
-pages () { python3 -c "
-import re, sys
-d = open(sys.argv[1], 'rb').read()
-print(max(int(n) for n in re.findall(rb'/Count\\s+(\\d+)', d)))" "$1"; }
+# The page count comes from Ghostscript's own page tree walk.  A /Count regex
+# over the raw bytes reports the largest node, which on a merged PDF is wrong:
+# it called this 12 pages when the file had 9.
+pages () { gs -q -dNODISPLAY -dNOSAFER -c "($1) (r) file runpdfbegin pdfpagecount = quit"; }
 echo "paper      $(pages paper/paper.pdf) pages"
 echo "supplement $(pages paper/supplement.pdf) pages"
 echo "review     $(pages paper/review.pdf) pages  <- read this one"

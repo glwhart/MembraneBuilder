@@ -180,11 +180,16 @@
 
 // ------------------------------------------------------------- the picture --
 
-#let panel(kept, show-bbox) = box(width: window * ang, height: window * ang, {
+// The lipids the rectangle takes out and the contact rule keeps: the caption
+// counts them, so the picture has to show which ones they are.
+#let extra = kept-contact.filter(p => not kept-rect.contains(p))
+
+#let panel(kept, show-bbox, mark: ()) = box(width: window * ang, height: window * ang, {
   place(dx: 0pt, dy: 0pt,
     rect(width: window * ang, height: window * ang, stroke: 0.6pt + ink))
   for p in protein { dot(p, fill: slate, r: r-prot) }
   for p in kept { dot(p, stroke: 0.7pt + white) }
+  for p in mark { dot(p, fill: accent, stroke: 0.7pt + white) }
   if show-bbox {
     place(dx: bbox.at(0) * ang, dy: bbox.at(1) * ang, std.rect(
       width: (bbox.at(2) - bbox.at(0)) * ang,
@@ -195,5 +200,5 @@
 
 #grid(columns: 2, column-gutter: 24pt, row-gutter: 7pt,
   [*a*#h(4pt)a bounding rectangle], [*b*#h(4pt)the protein's own atoms],
-  panel(kept-rect, true), panel(kept-contact, false),
+  panel(kept-rect, true), panel(kept-contact, false, mark: extra),
 )
