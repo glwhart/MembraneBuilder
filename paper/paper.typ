@@ -83,16 +83,17 @@ of its settings gave us a system that survived minimization, which is what sent 
 of our own.
 
 A bilayer has to be dense and free of overlaps at the same time, and satisfying both demands
-requires a search for an arrangement that meets them together. Speed is not the issue so much
-as the difficulty of that search, which is slow on a large membrane and unreliable at realistic
-densities whatever the size. Testing PACKMOL on a bilayer of only 312 lipids of one species, POPC, whose area
-per lipid is known from scattering, gives an answer that can be checked against a measurement.
-It ran for 41 minutes and reported that it had ended without perfect packing, which is its own
-description of failure. It wrote out the best structure it had found anyway, with two heavy
-atoms of different lipids 0.5 Å apart. Its advice in that case is to search harder and run
-again, and at four and then eight times the effort the closest contact did not improve. The
-cost that matters here is not processor hours. It is the days spent waiting on a run, looking
-at what came back, or starting it again when clashes cause a failure.
+requires a search for an arrangement that meets them together. How long that search takes
+matters less than what it hands back. We gave PACKMOL a bilayer of only 312 lipids of one
+species, POPC, whose area per lipid is known from scattering, so that its answer could be
+checked against a measurement. It ran for 41 minutes, reported that it had ended without
+perfect packing, which is its own description of failure, and wrote out the best structure it
+had found anyway. In that structure two heavy atoms of different lipids are 0.5 Å apart, which
+is not a close contact but two atoms in the same place. Nothing can be run from there. Steepest
+descents on one of these membranes stalls against machine precision with the energy at
+$10^17$ kJ/mol and the overlap still in it. PACKMOL's advice for the case
+is to raise the search effort and run again, and at four and then eight times the effort the
+closest contact did not improve. Days spent that way end with nothing to simulate.
 
 MembraneBuilder does not ask for one step that satisfies both demands. Lipids are placed loose, so that
 no search is needed, and lipids that would make contacts are simply left out. The density is

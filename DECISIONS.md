@@ -100,3 +100,27 @@ The five footprints are queued as job 16663366.
 With that, the timing figure has four curves, all measured here: this builder, the grid
 program, PACKMOL and PACKMOL-Memgen. CHARMM-GUI appears in the text through its
 published ceiling and through what the two of us saw, and not in the figure.
+
+### The clash is the headline, not the clock
+
+Gus, this morning, on the PACKMOL numbers: the scaling is interesting, but what matters is
+that the structure is unusable when the run finishes. It dies in energy minimization. A
+researcher who spends four or five days running PACKMOL again and again and never gets
+something that runs has lost four or five days, and a faster builder that also failed would
+not have helped.
+
+Two things follow.
+
+The introduction's PACKMOL paragraph now opens on what the search hands back rather than on
+how long it takes, and ends on there being nothing to simulate at the end of it. The 41
+minutes stays, because it is the honest cost of one attempt, but it is no longer the point of
+the paragraph.
+
+The timing figure changes shape. Wall clock against system size, with every curve rising,
+invites the reader to compare slopes, and the slope is not the argument. What the figure has
+to show is which of these runs produced a membrane anyone could use. The plan is the closest
+pair of heavy atoms against the number of lipids, with the region below about 2 Angstroms
+marked as the region where minimization fails, and the build time carried as a label on each
+point rather than as the vertical axis. On that picture PACKMOL and the grid program sit in
+the failing region at every size, and the tiled membranes sit above it. The design is settled
+once PACKMOL-Memgen's five footprints come back.
