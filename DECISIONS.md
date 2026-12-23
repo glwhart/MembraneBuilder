@@ -151,3 +151,45 @@ cost does not grow with the membrane while theirs does until it stops finishing 
 The note's Cost paragraph already states this correctly, and says that the patch equilibration
 is what the method costs. The error was in conversation, not on the page, but it is the kind of
 comparison that is easy to make by accident and worth having written down.
+
+### Three corrections to our own argument, 23 December
+
+Gus pushed on three things in a row and all three stick. Writing them down before any of
+them reaches the paper.
+
+**The 2 Angstrom line was not measured.** It came from PACKMOL's default tolerance, which is
+a packing setting and not a statement about minimization. What we have measured is a bracket.
+PACKMOL's structures, with closest heavy-atom pairs of 0.15 to 0.48 Angstroms, stall against
+machine precision. The grid program's, at 1.48, converges in 372 steps. So the point where
+steepest descents stops working is somewhere between about 0.5 and 1.5 Angstroms, and we do
+not know where, and it is not one number anyway since it depends on the force field and on the
+minimizer's step limit. No figure should carry a band at 2 Angstroms until something is
+measured.
+
+**We may be beating PACKMOL in a regime nobody uses it in.** PACKMOL is a general packing
+program with something like 8,000 citations, not a membrane builder. People who build
+membranes with it mostly reach it through a wrapper: PACKMOL-Memgen in AmberTools, or
+Pestifer, and those wrappers pack something small. PACKMOL-Memgen's own help says a packed
+system may crash on the first MD step and recommends that minimization be done on CPUs with
+its `--minimize` flag. So the field knows the output comes out tight and has a procedure for
+it, and we have not run that procedure. Until we do, "cannot be minimized" is our result with
+our minimizer and not a statement about what a user of the tool would experience.
+
+**Patch-and-tile is not new, and we have to say so.** Pestifer builds a small bilayer patch
+with PACKMOL, 100 lipids per leaflet by default, and replicates it in x and y into what its
+documentation calls a quilt, with one relaxation protocol for the patch and another for the
+quilt. LipidWrapper takes patches out of pre-equilibrated planar bilayers to build curved
+coarse-grained membranes. Replicating an equilibrated patch with `gmx genconf` is routine.
+The note currently reads as though laying copies of a relaxed patch side by side is the new
+idea. It is not, and a referee will know that.
+
+What may still be ours, stated carefully and checked before it goes in: that the assembled
+membrane needs no relaxation of its own, because the patch spent its equilibration against
+its own periodic images and the joins reproduce those contacts, where Pestifer relaxes the
+quilt; the scale, all-atom and about 100,000 lipids; carving the protein by shape rather than
+by a bounding rectangle; and shipping relaxed patches so that the only expensive step is
+already paid for common compositions.
+
+Three things to do before the introduction can be trusted. Read Pestifer and cite it. Put
+PACKMOL-Memgen's structures through the minimization its authors recommend. Measure where
+minimization actually fails.
