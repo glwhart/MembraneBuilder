@@ -193,3 +193,40 @@ already paid for common compositions.
 Three things to do before the introduction can be trusted. Read Pestifer and cite it. Put
 PACKMOL-Memgen's structures through the minimization its authors recommend. Measure where
 minimization actually fails.
+
+### What Pestifer actually does, and what is left for us
+
+Read properly (documentation for version 3.34.1,
+https://pestifer.readthedocs.io/en/stable/subs/buildtasks/make_membrane_system.html).
+
+Since version 3.30 Pestifer builds a membrane from patches of about 100 lipids per leaflet,
+grid-packed on an orthohexagonal lattice, relaxed by MD, and then tiled to full size and
+cropped to the protein's footprint plus a margin. Its own word for the result is a quilt. It
+is the route we take, arrived at independently, and it is in a released tool.
+
+It goes further than we have in two places. It handles asymmetric bilayers, tiling each
+leaflet from a patch of its own composition, and it measures the differential stress that
+leaves. And it deals with what happens at a crop seam, where a lipid near one edge meets the
+image of a lipid near the other: it scans the assembled membrane, deletes any lipid that
+threads a ring or comes within 0.3 Angstroms across a seam, keeps a 2 Angstrom empty strip
+along each seam, and rebalances the leaflets so the deletions do not leave a built-in stress.
+
+Pestifer's documentation also states the principle our joins argument rests on: "When the box
+holds a whole number of tiles in a direction, that direction has no seam." So that is not our
+observation to claim. What differs is that Pestifer crops to the protein footprint and
+therefore has seams to repair, while we tile whole copies and carve the protein hole inside
+the tiled sheet, so the only new contacts in our membrane are at the hole. We should say this
+plainly and cite them for the principle.
+
+Pestifer is also careful to say that the protocol it automates, sizing each leaflet to the
+equilibrium area of a symmetric bilayer of the same composition, is long-standing prior art
+surveyed by Chaisson, Heberle and Doktorova (Membranes 13:629, 2023) and recommended by Park,
+Im and Pastor (Biophys. J. 2021), and that what it contributes is the automation. That is the
+right posture and ours should match it.
+
+So the note's claim has to be rewritten. Tiling a relaxed patch is established practice. What
+we can show is the scale, all-atom and about 100,000 lipids where these tools are used on
+systems orders of magnitude smaller, the absence of any seam at all rather than seam repair,
+carving the protein by shape, and a shipped library of relaxed patches so that the one
+expensive step is already paid. An applications note that says exactly that is still worth
+publishing. It is not the note we have written.
