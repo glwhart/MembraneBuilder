@@ -62,23 +62,25 @@ the protein does not see its own periodic image, needs on the order of a hundred
 lipids. Many molecular machines rely on being embedded in a membrane, so computational membranes
 are important for molecular dynamics (MD).
 
-This work began with simulations of the Typst(_Legionella pneumophila_) Dot/Icm type IV secretion system (T4SS),
-a complex about 40 nm across that spans both bacterial membranes (cite Dr. Jensen Paper, Dutka et al).
-Even simulating only the outer-membrane portion of the system required a periodic box
-greater than 45 x 45 x 45 nm to effectively hide the periodic image, and a taller box still as
-we began investigating the secretion of various proteins via steered MD. At that scale, the 
-bilayer is a majority of the system by atom count (excluding water). Precise lipid insertion and packing 
-ensure the simulations can run without overlapping atoms that crash simulations.
+This work began with simulations of the _Legionella pneumophila_ Dot/Icm type IV secretion
+system (T4SS) @Dutka:2023, a complex about forty nanometers across that spans both bacterial
+membranes. Simulating only its outer-membrane portion took a periodic box larger than 45 nm on
+a side to keep the complex from seeing its own image, and a taller box again once we began
+pulling proteins out through it with steered MD. At that scale the bilayer is most of the
+system by atom count, water aside, so the lipids have to go in without the overlapping atoms
+that crash a run.
 
 On this size problem the established membrane builders are inadequate. CHARMM-GUI, the most
 widely used of them, will not accept a structure file over 100 MB or a system over three
-million atoms @Jo:2008@Jo:2009@Wu:2014@CHARMMGUI_QA_2025. Our protein system alone met these requirements,
-however the finished, solvated system exceeded this. Our build attempts failed at inconsistent 
-stages in the pipeline, and the one successful build revealed steric clashes that crashed the MD 
-simulation. Packing programs such as PACKMOL @Martinez:2009 have no size ceiling. Despite this, 
-no variation of parameters generated a system that survived minimization. They solve a global packing 
-problem instead, and on a large membrane that search does not succeed. This led us toward a custom-built 
-solution.
+million atoms @Jo:2008@Jo:2009@Wu:2014@CHARMMGUI_QA_2025. The T4SS protein alone is inside
+those limits, but the solvated system around it is not. Its build is a pipeline that maps the
+protein, finds the polarity, inserts the lipids and then the ions, and on a system this size it
+ran for four or five days and usually failed, at a different stage each time. The one build
+that finished came apart in energy minimization, on clashes between the lipids it had inserted.
+Packing programs such as PACKMOL @Martinez:2009 have no size ceiling. They solve a global
+packing problem instead, and on a large membrane that search does not succeed. No combination
+of its settings gave us a system that survived minimization, which is what sent us to a builder
+of our own.
 
 A bilayer has to be dense and free of overlaps at the same time, and satisfying both demands
 requires a search for an arrangement that meets them together. Speed is not the issue so much
