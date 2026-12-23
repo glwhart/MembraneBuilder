@@ -59,14 +59,25 @@ the protein. Cryo-electron tomography has drastically increased that scale. Whol
 systems, pili and efflux pumps are now resolved inside intact cells, and one machine of this
 kind is forty nanometers across. A bilayer wide enough to hold the machine, with a margin so
 the protein does not see its own periodic image, needs on the order of a hundred thousand
-lipids.
+lipids. Many molecular machines rely on being embedded in a membrane, so computational membranes
+are important for molecular dynamics (MD)
+
+This work began with simulations of the Legionella pneumophila Dot/Icm type IV secretion system (T4SS),
+a complex about 40 nm across that spans both bacterial membranes (cite Dr. Jensen Paper, Dukta et al).
+Even simulating only the outer-membrane portion of the system required a periodic box
+greater than 45 x 45 x 45 nm to effectively hide the periodic image, and a taller box still as
+we began investigating the secretion of various proteins via steered MD. At that scale, the 
+bilayer is a majority of the system by atom count (excluding water). Precise lipid insertion and packing 
+ensure the simulations can run without overlapping atoms that crash simulations.
 
 On this size problem the established membrane builders are inadequate. CHARMM-GUI, the most
 widely used of them, will not accept a structure file over 100 MB or a system over three
-million atoms @Jo:2008@Jo:2009@Wu:2014@CHARMMGUI_QA_2025, so a hundred thousand lipids is
-outside it by construction. Packing programs such as PACKMOL @Martinez:2009 have no such
-ceiling. They solve a global packing problem instead, and on a membrane that search does not
-succeed.
+million atoms @Jo:2008@Jo:2009@Wu:2014@CHARMMGUI_QA_2025. Our build attempts failed at inconsistent 
+stages in the pipeline, and the one successful build revealed steric clashes that crashed the MD 
+simulation. Packing programs such as PACKMOL @Martinez:2009 have no size ceiling. Despite this, 
+no variation of parameters generated a system that survived minimization They solve a global packing 
+problem instead, and on a large membrane that search does not succeed. This led us toward a custom-built 
+solution.
 
 A bilayer has to be dense and free of overlaps at the same time, and satisfying both demands
 requires a search for an arrangement that meets them together. Speed is not the issue so much
