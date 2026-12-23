@@ -124,3 +124,30 @@ marked as the region where minimization fails, and the build time carried as a l
 point rather than as the vertical axis. On that picture PACKMOL and the grid program sit in
 the failing region at every size, and the tiled membranes sit above it. The design is settled
 once PACKMOL-Memgen's five footprints come back.
+
+### What our side of the comparison actually costs
+
+Gus caught a slip in how the comparison was being described in conversation. Quoting 2.8 to
+9.1 seconds for this builder against PACKMOL's 41 minutes counts only the placement, and
+placement is not what this method costs. The patch has to be equilibrated first, and before
+that compressed in stages, solvated and warmed.
+
+The honest accounting, from `RESULTS.md`:
+
+- A 180-lipid patch of about 70,000 atoms runs at 430 ns/day on one L40S, so its 25 ns of
+  constant-pressure equilibration takes an hour and a half. The steps before it, minimization,
+  the staged dry compression, solvation and warming, add roughly half an hour. Call it two
+  hours of one GPU.
+- That is paid once per composition, not once per membrane, and the relaxed patches ship with
+  the package, so for a composition in the library it is already paid.
+- Tiling afterward is the 2.8 to 9.1 seconds. A 13.9-million-atom membrane takes 1.7 s on a
+  laptop core, and a four-million-atom system with a protein hole about a minute.
+
+So on a small membrane PACKMOL is not slower than we are. At 312 lipids it answers in 41
+minutes and the first POPC membrane costs us two hours. The two claims we can make are
+different ones: what we hand back can be simulated and what PACKMOL hands back cannot, and our
+cost does not grow with the membrane while theirs does until it stops finishing at all.
+
+The note's Cost paragraph already states this correctly, and says that the patch equilibration
+is what the method costs. The error was in conversation, not on the page, but it is the kind of
+comparison that is easy to make by accident and worth having written down.
