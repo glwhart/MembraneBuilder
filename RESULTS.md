@@ -315,8 +315,16 @@ paper is really describing.
 For comparison, on the same measure, the published grid program leaves 1.48 Å
 and this one leaves 2.68 Å.
 
-PACKMOL-Memgen is installed on the cluster but its executable bit is not set
-for us, so it could not be run.
+PACKMOL-Memgen is installed on the cluster and could not be run. Corrected on
+23 December: the executable bit is set. What stops it is its first line, which
+names a Python inside another user's conda environment that we have no
+permission to read, so it exits before any of its own code runs. The package
+itself is readable, so it runs under an interpreter of our own (see
+`memgen/memgen_run.sh`). A 40 Angstrom test bilayer builds in under two
+minutes and its closest pair of heavy atoms from different residues is
+1.90 Angstroms, against 2.68 for ours and 0.15 to 0.48 for PACKMOL. The five
+footprints are queued as job 16663366, with the same four-hour cap per size
+that PACKMOL was given.
 
 ## 19 December 2026: the first minimization
 

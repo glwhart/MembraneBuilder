@@ -86,3 +86,17 @@ CHARMM-GUI emails you when a job finishes. If those messages are still in your m
 Cayson, the submitted and completed timestamps in them would document the four or five
 days with dates and job numbers, at no cost to anyone and without needing the computer
 you left in California. That is better evidence than anything we could rerun.
+
+### Addendum, same day: PACKMOL-Memgen is running after all
+
+An earlier note in `RESULTS.md` said PACKMOL-Memgen could not be run because its
+executable bit was unset. That was wrong, and the real obstacle is worth knowing if you
+hit it: the wrapper's first line points at a Python in another user's conda environment
+that we cannot read, so it fails before reaching its own code. The package is readable,
+so it runs under an interpreter of our own. A 40 Angstrom bilayer builds in under two
+minutes, with 1.90 Angstroms between the closest two heavy atoms of different residues.
+The five footprints are queued as job 16663366.
+
+With that, the timing figure has four curves, all measured here: this builder, the grid
+program, PACKMOL and PACKMOL-Memgen. CHARMM-GUI appears in the text through its
+published ceiling and through what the two of us saw, and not in the figure.
