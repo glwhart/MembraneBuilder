@@ -1,0 +1,88 @@
+# Decisions and reasoning
+
+What we decided, and why, while getting the note ready. Newest entry at the bottom.
+Measurements live in `RESULTS.md`; this file is the argument around them, so that
+anyone picking the branch up can follow what was settled without having been in the
+conversation.
+
+## 23 December 2026
+
+### Cayson's pull request is merged
+
+His two commits are on `rewrite`, followed by one of ours that repairs four things in
+them. The repairs, so nothing looks like it was changed silently:
+
+- `Typst(_Legionella pneumophila_)` was a stray wrapper around the italics and would
+  not have compiled as intended.
+- `(cite Dr. Jensen Paper, Dutka et al)` is `@Dutka:2023`, already in `paper/paper.bib`
+  with Jensen as an author.
+- The box is written as 45 nm on a side rather than `45 x 45 x 45 nm`.
+- One sentence used "simulations" three times.
+
+The CHARMM-GUI and PACKMOL sentences were also reordered so that what the program does
+comes before what it did to us. Two details from Cayson's email of this morning went in:
+the build takes four or five days at this size, and the stage it fails at changes from
+run to run. The note is still four pages in Oxford's template.
+
+### The 41 minutes is ours, not Cayson's
+
+Cayson's email remembered PACKMOL taking 41 minutes on the T4SS against CHARMM-GUI's
+four or five days. That is also what PACKMOL took on our own 312-lipid test last week,
+which was quoted to him in the message he was answering. Gus checked: Cayson does not
+remember the figure independently. It stays out of the introduction's account of the
+T4SS work and keeps its place in the PACKMOL measurement, where it was measured.
+
+### Cayson's old speed figure is kept, but the comparison in it is not the one we need
+
+`figures/speed_analysis.png` on `main`, from October 2025, is copied to
+`paper/cayson-original/` with his original JOSS draft so it does not have to be dug out
+of git again. It plots build time against protein size for CHARMM-GUI and for the first
+version of MembraneBuilder, both axes logarithmic.
+
+Two things about it decided what we do next. The comparison to the old MembraneBuilder
+is no longer relevant, because this version assembles a membrane by a different route:
+one small patch equilibrated once, then tiled. And the CHARMM-GUI curve stops at a
+protein size of about 2 x 10^4 and a time of about 5,000 seconds, so the figure does not
+contain the four-and-five-day failures Cayson describes. It shows CHARMM-GUI being about
+a hundred times slower over the range where CHARMM-GUI still worked, and says nothing
+about why its points stop.
+
+### We are not rerunning CHARMM-GUI to reproduce those failures
+
+The question was whether we could reproduce the four or five days, and the failures, and
+put them in a figure. We decided against it, for reasons that are worth having written
+down because the paper has to stand on this point.
+
+CHARMM-GUI's Membrane Builder runs only on the Im lab's own servers. There is no offline
+version and no API. Any time we record is therefore a time on someone else's shared
+machine under whatever load it had that week, reached by clicking through a multi-step
+wizard. A referee can fairly say that four days is a fact about their queue in December
+2026 and not a property of the method, and we would have no answer to that. Cayson's
+original figure has the same weakness.
+
+Getting the shape of the curve would also mean submitting large builds that we expect to
+fail, several times each, since the stage that fails changes from run to run. That is
+days of their compute per point, spent deliberately, published as a benchmark of their
+service failing. We would not do that without asking the Im lab first, and we could not
+find a statement from them on whether scripted submission is allowed, so automating it
+is out as well.
+
+What we can defend without measuring anything is their published ceiling, 100 MB and
+three million atoms, which is cited in the note already. Cayson's experience stays in
+the text as experience, which is what it is, and is not plotted.
+
+### What goes in the timing figure instead
+
+Builders we can run ourselves, on our own hardware, with a clock we control. PACKMOL is
+measured at five footprints already (`RESULTS.md`, 19 December): it stops without a
+structure at 100, 150 and 200 Angstroms and gives up against a four-hour cap at 300 and
+400, and what it does write has two heavy atoms between 0.15 and 0.48 Angstroms apart,
+which no minimizer survives. PACKMOL-Memgen is the second comparator and is being set up
+now. Our own builder's times at the same footprints are the third curve.
+
+### One thing Cayson can do from anywhere
+
+CHARMM-GUI emails you when a job finishes. If those messages are still in your mail,
+Cayson, the submitted and completed timestamps in them would document the four or five
+days with dates and job numbers, at no cost to anyone and without needing the computer
+you left in California. That is better evidence than anything we could rerun.

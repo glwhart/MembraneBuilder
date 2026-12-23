@@ -158,3 +158,9 @@ system comes with its own equilibration protocol to run. The right measure is wa
 to a production-ready membrane of a given size, equilibration included. On that measure the saving is
 not in the placing. It is that we relax a patch of 65,000 atoms where the conventional route relaxes
 the whole system, which for a 14-million-atom membrane is 200 times more atoms.
+
+## Where the record is
+
+`RESULTS.md` holds the measurements, dated, with the conditions each was taken under.
+`DECISIONS.md` holds what was decided and why, including the choices behind the paper.
+Read the second one first if you are picking the branch up after being away.
