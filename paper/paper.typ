@@ -70,17 +70,17 @@ pulling proteins out through it with steered MD. At that scale the bilayer is mo
 system by atom count, water aside, so the lipids have to go in without the overlapping atoms
 that crash a run.
 
-On this size problem the established membrane builders are inadequate. CHARMM-GUI, the most
-widely used of them, will not accept a structure file over 100 MB or a system over three
-million atoms @Jo:2008@Jo:2009@Wu:2014@CHARMMGUI_QA_2025. The T4SS protein alone is inside
-those limits, but the solvated system around it is not. Its build is a pipeline that maps the
-protein, finds the polarity, inserts the lipids and then the ions, and on a system this size it
-ran for four or five days and usually failed, at a different stage each time. The one build
-that finished came apart in energy minimization, on clashes between the lipids it had inserted.
-Packing programs such as PACKMOL @Martinez:2009 have no size ceiling. They solve a global
-packing problem instead, and on a large membrane that search does not succeed. No combination
-of its settings gave us a system that survived minimization, which is what sent us to a builder
-of our own.
+The established builders meet this size badly. CHARMM-GUI, the most widely used of them, will
+not accept a structure file over 100 MB or a system over three million atoms
+@Jo:2008@Jo:2009@Wu:2014@CHARMMGUI_QA_2025. The T4SS protein alone is inside those limits and
+the solvated system around it is not. Its build is a pipeline that maps the protein, finds the
+polarity, inserts the lipids and then the ions, and on a system this size it ran for four or
+five days and usually failed, at a different stage each time. The one build that finished came
+apart in energy minimization, on clashes between the lipids it had inserted. PACKMOL
+@Martinez:2009 is a general packing program rather than a membrane builder, and it is what
+membrane tools reach for underneath, PACKMOL-Memgen @SchottVerdugo:2019 and Pestifer
+@Pestifer:2026 among them. It has no size ceiling. It solves a global packing problem instead,
+and on a bilayer at a realistic density that search does not converge.
 
 A bilayer has to be dense and free of overlaps at the same time, and satisfying both demands
 requires a search for an arrangement that meets them together. How long that search takes
@@ -89,24 +89,35 @@ species, POPC, whose area per lipid is known from scattering, so that its answer
 checked against a measurement. It ran for 41 minutes, reported that it had ended without
 perfect packing, which is its own description of failure, and wrote out the best structure it
 had found anyway. In that structure two heavy atoms of different lipids are 0.5 Å apart, which
-is not a close contact but two atoms in the same place. Nothing can be run from there. Steepest
-descents on one of these membranes stalls against machine precision with the energy at
-$10^17$ kJ/mol and the overlap still in it. PACKMOL's advice for the case
-is to raise the search effort and run again, and at four and then eight times the effort the
-closest contact did not improve. Days spent that way end with nothing to simulate.
+is not a close contact but two atoms in the same place. PACKMOL's advice for the case is to
+raise the search effort and run again, and at four and then eight times the effort the closest
+contact did not improve. PACKMOL-Memgen packs the same bilayer in ten minutes and leaves
+0.53 Å. Contacts like these are why both tools tell a user to minimize carefully before
+starting any dynamics, and on our structures steepest descents stalls against machine
+precision at $10^17$ kJ/mol with the overlap still in place.
 
-MembraneBuilder does not ask for one step that satisfies both demands. Lipids are placed loose, so that
-no search is needed, and lipids that would make contacts are simply left out. The density is
-fixed afterward, by a constant-pressure simulation. Such a simulation is affordable on a small
-system, so we equilibrate one periodic patch, a bilayer of a few hundred lipids in a box of
-seven or eight nanometers, and build the large membrane by laying copies of it side by side
-(@fig:main, panel a). Every copy is the same clash-free patch, so now no two lipids in the
-finished membrane are closer together than the closest two in the patch.
+MembraneBuilder does not ask for one step that satisfies both demands. Lipids are placed loose,
+so that no search is needed, and lipids that would make contacts are simply left out. The
+density is fixed afterward, by a constant-pressure simulation. Such a simulation is affordable
+on a small system, so we equilibrate one periodic patch, a bilayer of a few hundred lipids in a
+box of seven or eight nanometers, and build the large membrane by laying copies of it side by
+side (@fig:main, panel a).
 
-No clashes appear where the copies meet. During its equilibration the patch interacted with
-its own periodic images, so every lipid near an edge spent that run surrounded by the molecules
-on the opposite edge. Laying a copy alongside puts those same molecules in those same places,
-as real neighbors instead of images, at the same distances (@fig:main, panel b).
+Building a membrane from a small equilibrated patch is established practice. The VMD membrane
+plugin ships pre-equilibrated patches @Humphrey:1996, LipidWrapper cuts patches out of
+equilibrated bilayers to make curved membranes @Durrant:2014, and Pestifer relaxes patches of
+about a hundred lipids per leaflet and tiles them to the size a protein needs @Pestifer:2026.
+What we add is the scale, and that the assembled membrane needs no repair.
+
+No clashes appear where the copies meet, and the reason costs nothing. During its equilibration
+the patch interacted with its own periodic images, so every lipid near an edge spent that run
+surrounded by the molecules on the opposite edge. Laying a copy alongside puts those same
+molecules in those same places, as real neighbors instead of images, at the same distances
+(@fig:main, panel b). Every copy is the same clash-free patch, so no two lipids in the finished
+membrane are closer together than the closest two in the patch. A tiled membrane has a seam
+wherever a tile is cut, and Pestifer removes the lipids that overlap across one. We lay down
+whole copies and carve the protein hole inside the sheet, so there is no cut anywhere and the
+only new contacts in the membrane are at the hole.
 
 The tests below use three systems. POPC's area per lipid is the best measured of any lipid. A
 three to one mixture of POPE and POPG, a standard model of a bacterial inner membrane, is the

@@ -230,3 +230,40 @@ systems orders of magnitude smaller, the absence of any seam at all rather than 
 carving the protein by shape, and a shipped library of relaxed patches so that the one
 expensive step is already paid. An applications note that says exactly that is still worth
 publishing. It is not the note we have written.
+
+### Is there enough here for a paper? An honest inventory
+
+Gus asked the question directly, so here is the inventory, for Cayson as much as for us.
+
+**Not new.** Assembling a large membrane from one small equilibrated patch. The VMD membrane
+plugin has shipped pre-equilibrated patches for years, LipidWrapper cuts patches out of
+equilibrated bilayers, and Pestifer relaxes patches and tiles them. Shipping a library of
+relaxed patches is not new either, for the same reason. Nor is the principle that a box
+holding a whole number of tiles has no seam, which Pestifer's documentation states. Carving a
+hole for a protein is in every builder.
+
+**Defensible.** The scale: all-atom, about 100,000 lipids, 13.9 million atoms, with the
+assembly itself taking seconds. These tools are normally used on systems orders of magnitude
+smaller. No seam repair at all, because whole copies are laid down and the hole is carved
+inside the sheet, where a builder that crops tiles to a protein's footprint has cuts to mend.
+GROMACS-native rather than NAMD and psfgen. And one quantitative result we have not found
+anywhere else: how small the tile can be. Patches of 128, 180 and 264 lipids all give areas
+per lipid inside the experimental band, 32 lipids misses it by 3 square Angstroms, and below
+128 the pipeline is unreliable for a reason we can name. Anyone doing patch-and-tile needs
+that number.
+
+**Undecided, and being measured.** Whether the standard route's structures are usable after
+the careful minimization their authors recommend. If they are, our comparison weakens to
+speed at sizes nobody else targets. If they are not, the note has a real result to stand on.
+
+**Venue.** Bioinformatics judges a tool on usefulness and validation rather than novelty, so
+an applications note is still reasonable if it is honest about what is established. JOSS
+judges the software and makes no novelty claim at all, and its six-month public-development
+rule may already be met, since the repository has been public since October 2025. The
+introduction has now been rewritten to be accurate either way, with the prior art cited in
+the text rather than left for a referee to supply.
+
+**And a process note, which is mine.** The prior-art check should have happened in the first
+hour of this work, before a draft was written around a claim, and it happened only because
+Gus asked whether we were attacking a straw man. Measuring the competitors was not the same
+as reading what they do, and I treated the first as if it covered the second.
