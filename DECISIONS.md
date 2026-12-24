@@ -267,3 +267,31 @@ the text rather than left for a referee to supply.
 hour of this work, before a draft was written around a claim, and it happened only because
 Gus asked whether we were attacking a straw man. Measuring the competitors was not the same
 as reading what they do, and I treated the first as if it covered the second.
+
+### PACKMOL-Memgen after its own minimization
+
+The measurement is in, and it goes against us. We ran PACKMOL-Memgen's recommended route on a
+100 Angstrom POPC footprint, the whole thing: pack, parametrize through LEaP with lipid21,
+ff14SB and tip3p, then minimize with sander. It took 963 seconds on one CPU node. Out of the
+packer the closest heavy-atom pair belonging to two different lipids is 0.53 Angstroms. After
+the minimization it is 1.48. The energy fell to -1.85e5 kcal/mol with an RMS gradient of 1.5,
+and it stopped at the 500-step cap their script sets rather than at a convergence criterion,
+but nothing blew up.
+
+So at this size the standard route works, and the sentence we were building the note around,
+that the packing route hands back a structure no one can run, is wrong. A researcher who uses
+PACKMOL-Memgen the way its authors tell you to gets a usable membrane in a quarter of an hour.
+
+Two details worth having. First, PACKMOL ends its 100 Angstrom run with "ENDED WITHOUT PERFECT
+PACKING" and writes a second file marked FORCED, and the result is still fine after
+minimization. Failing to reach the packing tolerance is normal for this tool and is not by
+itself evidence of anything. We should not quote it as a failure. Second, the packer's output
+gets worse as the box grows, not better: the closest inter-lipid pair is 0.53, 0.62, 0.29,
+0.20 and 0.09 Angstroms at footprints of 100, 150, 200, 300 and 400 Angstroms, and the packing
+time goes from 601 to 9,395 seconds over that range. We have only run their full route at 100
+Angstroms. Whether the minimization still repairs a 400 Angstrom box, and whether LEaP will
+parametrize one at all, are separate measurements and we should not guess at them.
+
+What this leaves is a comparison about scale and cost rather than about usability. At the
+sizes people normally build, PACKMOL-Memgen is a working tool and we should say so in the
+note.
