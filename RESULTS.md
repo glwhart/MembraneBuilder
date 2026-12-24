@@ -433,3 +433,61 @@ It was copying the 2 MB heavy-atom array once per neighbor examined.
 The real-world version of the same question is already running: PACKMOL-Memgen's
 own route at a 400 Å footprint, job 16675102, which starts from 7,305 bad pairs
 at 0.09 Å.
+
+### The sweep, and why it did not measure what it was built to measure
+
+| lipids moved | target | worst pair reached | pairs < 2 Å | steps | ended | pairs < 2 Å after |
+|---|---|---|---|---|---|---|
+| 1 | 0.5 Å | 0.500 Å | 8 | 338 | converged | 0 |
+| 3 | 0.5 Å | 0.500 Å | 24 | 309 | converged | 0 |
+| 10 | 0.5 Å | 0.500 Å | 84 | 224 | converged | 0 |
+| 30 | 0.5 Å | 0.500 Å | 247 | 501 | converged | 0 |
+| 100 | 0.5 Å | 0.500 Å | 931 | 493 | converged | 0 |
+| 300 | 0.5 Å | 0.081 Å | 3,208 | 11 | machine precision | 3,209 |
+| 700 | 0.5 Å | 0.079 Å | 7,831 | 11 | machine precision | 7,831 |
+| 1,500 | 0.5 Å | 0.045 Å | 16,281 | 11 | machine precision | 16,256 |
+| 30 | 0.3 Å | 0.300 Å | 351 | 359 | converged | 0 |
+| 300 | 0.3 Å | 0.029 Å | 3,966 | 11 | machine precision | 3,969 |
+| 1,500 | 0.3 Å | 0.027 Å | 18,753 | 11 | machine precision | 18,735 |
+| 30 | 0.2 Å | 0.200 Å | 406 | 602 | converged | 0 |
+| 300 | 0.2 Å | 0.013 Å | 4,332 | 11 | machine precision | 4,335 |
+| 1,500 | 0.2 Å | 0.012 Å | 19,778 | 11 | machine precision | 19,778 |
+| 30 | 0.1 Å | 0.100 Å | 450 | 11 | machine precision | 450 |
+| 300 | 0.1 Å | 0.003 Å | 4,753 | 11 | machine precision | — |
+| 1,500 | 0.1 Å | 0.003 Å | 20,806 | 11 | machine precision | — |
+
+The design has a flaw. Lipids were drawn from the slab nearest the midplane, so
+once a few hundred of them were moving they ran into each other and the worst
+pair fell far below the target. The count and the severity therefore rose
+together and the sweep cannot separate them.
+
+What it does show is that the worst pair, not the count, predicts every row. Every
+structure whose worst pair reached 0.2 Å or more converged and came out with
+nothing closer than 2 Å. Every structure at 0.1 Å or below stopped in 11 steps
+with the count unchanged, including the one with only 450 bad pairs. The
+minimizer did not partly fix those. It did not move at all.
+
+That inverts what we had been saying, and it is the opposite of what the new
+figure's second panel argues. It also explains the eleven-point test: that run
+stopped at 0.2 Å, which is the last separation that works.
+
+Job 16689834 separates the two properly, holding the worst pair at 0.3 and 0.2 Å
+while the count runs to the whole membrane, and walking one lipid from 0.20 Å
+down to 0.09 Å to find the edge.
+
+### 24 December: PACKMOL-Memgen's full route at 400 Å (job 16675102)
+
+It worked, and it undercuts the threshold above.
+
+| | lipids | heavy atoms | closest | pairs < 2 Å |
+|---|---|---|---|---|
+| as packed | 4,776 | 248,352 | 0.09 Å | 7,305 |
+| after sander | 4,776 | 248,352 | 1.02 Å | 3 |
+
+A structure with 7,305 bad pairs and a 0.09 Å worst contact, which stops GROMACS
+steepest descents in 11 steps, is repaired by sander. So the 0.1 to 0.2 Å edge
+measured above belongs to a minimizer and not to a membrane, and nothing in the
+note may say that a packed structure cannot be repaired. Job 16689872 tries the
+stalled structures again with a larger first step, a smaller one, and l-bfgs, to
+find out whether the stall is even a property of GROMACS or only of how we ran
+it.
