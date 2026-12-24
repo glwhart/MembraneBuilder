@@ -93,7 +93,7 @@ different lipids are 0.5 Å apart, which is not a close contact but two atoms in
 Raising the search effort four and then eight times did not improve it. PACKMOL-Memgen, which
 wraps PACKMOL for membranes, packs the same bilayer in ten minutes and leaves 0.53 Å, and then
 does what its documentation tells a user to do. It builds a topology and minimizes, and the
-repair works: the closest contact comes out at 1.5 Å, and pack and repair together take a
+repair works. The closest contact comes out at 2.5 Å, and pack and repair together take a
 quarter of an hour. At the sizes a membrane simulation usually needs, this route is a working
 one.
 
@@ -202,7 +202,7 @@ PACKMOL's does not converge at all: two atoms a fifth of an angstrom apart put t
 precision with the overlap still in place. This is the packed file given to GROMACS directly,
 which is not how PACKMOL-Memgen asks to be used. Its own route builds an Amber topology and
 minimizes with sander, and on a 100 Å footprint that route does converge, in 963 s and to a
-closest contact of 1.48 Å.
+closest contact of 2.54 Å.
 
 *Cost.* What the method costs is the patch equilibration. That cost scales with the patch
 rather than with the membrane, and it is paid once per composition. A patch of 180 lipids and

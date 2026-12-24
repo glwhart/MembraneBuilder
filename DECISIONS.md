@@ -295,3 +295,74 @@ parametrize one at all, are separate measurements and we should not guess at the
 What this leaves is a comparison about scale and cost rather than about usability. At the
 sizes people normally build, PACKMOL-Memgen is a working tool and we should say so in the
 note.
+
+### Correcting the memgen number, and the full corrected table
+
+The 1.48 Å I reported for PACKMOL-Memgen's minimized structure came from the old `closest.py`,
+which keys molecules on the residue number. A lipid in the Lipid21 convention is written as
+three residues, a headgroup and two tails bonded to each other, so that script was measuring
+the bonds inside each lipid and calling them contacts between lipids. Measured properly, the
+structure PACKMOL-Memgen's own route produces has its closest inter-lipid heavy-atom pair at
+2.54 Å. That is a clean membrane, no worse than ours.
+
+Everything re-measured with molecules identified correctly, closest inter-lipid heavy-atom pair
+in Angstroms:
+
+| footprint | ours | grid program | PACKMOL | memgen, packed | memgen, after its minimization |
+|---|---|---|---|---|---|
+| 100 Å | 2.68 | 1.48 | 0.48 | 0.53 | 2.54 |
+| 200 Å | 2.68 | 1.48 | 0.28 | 0.29 | not run |
+| 400 Å | 2.68 | 1.48 | 0.10 | 0.09 | running, job 16675102 |
+
+Ours is 2.68 Å at every size because the worst contact is inside the patch and tiling cannot
+make one closer, which is the claim the note makes and this is the measurement of it. The grid
+program is 1.48 Å at every size, and every lipid in it has exactly one partner at that
+distance, which is the grid spacing showing through.
+
+The number that matters for the note is not the worst pair but how many bad ones there are,
+because a single overlap minimizes away however severe it is. Pairs closer than 2.0 Å:
+
+| footprint | ours | grid program | PACKMOL | memgen, packed |
+|---|---|---|---|---|
+| 100 Å | 0 | 176 | 476 | 253 |
+| 200 Å | 0 | 664 | 1,871 | 1,341 |
+| 400 Å | 0 | 2,856 | 17,625 | 7,305 |
+
+The grid program's count is exactly half its lipid count at every size, so it is the lattice
+again and not disorder. The two packers grow faster than the area does: PACKMOL's count rises
+by 37 times between 100 and 400 Å while the membrane grows by 16, and memgen's by 29. That is
+the scale argument, and it is now a measurement rather than an assertion.
+
+### Why Cayson's build-time figure is being retired, and what takes its place
+
+Cayson asked for his original figure back, build time against protein size with CHARMM-GUI in
+red and MembraneBuilder in blue. Gus decided on 23 December to replace it. The reasons are
+about what the note now argues, not about the figure's quality.
+
+The old figure compares against one tool we cannot rerun. CHARMM-GUI runs only on the Im lab's
+servers, so any time we recorded would be partly their queue rather than their method, and the
+curve in the figure contains none of the four-or-five-day failures Cayson described, which are
+the part of his experience worth showing. The data, the script and the R source are all gone;
+only the PNG survives, in `paper/cayson-original/`, and it stays there.
+
+It also compares the wrong things. The note's argument is no longer that the other tools are
+slow, and it is no longer that they produce something unusable, because PACKMOL-Memgen's own
+route produces a clean membrane in a quarter of an hour at a 100 Å footprint. The argument is
+about what happens as the membrane grows.
+
+The replacement is `figures/scaling.typ`, drawn the same way as the other figures, with every
+number written into the file. Panel a is build time against footprint for the three routes we
+can run, with a dashed line at the two GPU-hours our patch equilibration costs, so the reader
+can see that we are not free either and that we are more expensive than anyone below about a
+150 Å footprint. Panel b is the count of inter-lipid pairs closer than 2 Å. That count is the
+honest version of the claim we used to make: a single overlap minimizes away however severe it
+is, as the eleven-point experiment showed, so the thing that breaks a build is how many there
+are. Ours is zero at every size. PACKMOL's rises by 37 times between 100 and 400 Å while the
+membrane grows by 16.
+
+CHARMM-GUI's limit is cited rather than drawn, because its published ceiling is in atoms and
+this figure's axis is a bilayer footprint. Putting a line on these axes would invite the reader
+to compare a thin slab with the tall solvated box the T4SS actually needs.
+
+The figure is in the supplement. The note has one figure and four pages in Oxford's template,
+and both are still true with this added.

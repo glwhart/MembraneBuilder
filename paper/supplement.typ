@@ -85,8 +85,28 @@ the program and are in the repository.
 = What the alternatives produce
 
 PACKMOL @Martinez:2009 was given the standard leaflet constraints, a 2.0 Å tolerance, and the
-experimental area per lipid. At every footprint it ended without perfect packing, which is its
-own phrase, and wrote out the best structure it had found.
+experimental area per lipid. At every footprint it reported that it had ended without perfect
+packing and wrote out the best structure it had found. That report is not by itself a failure.
+PACKMOL-Memgen prints it at a 100 Å footprint too, and the structure is fine once its own
+minimization has run.
+
+@fig:scaling puts the routes side by side as the membrane grows. Build time is wall clock on
+one AMD EPYC 7763 node. The contacts are counted with molecules identified by contiguous runs
+of the residue field, because PDB residue numbers wrap at 9999 and a lipid in the Lipid21
+convention is three bonded residues, so a count keyed on the residue number measures neither
+the right molecules nor, in the second case, contacts between them at all.
+
+#figure(
+  image("/figures/scaling.svg", width: 100%),
+  caption: [Building a POPC bilayer as the footprint grows. (a) Wall-clock build time. Laying
+  down copies of a patch takes seconds and packing takes hours, but the comparison is only fair
+  against the dashed line, the two GPU-hours the patch equilibration costs, which is paid once
+  for a composition and not again for a larger membrane. The open circle is PACKMOL-Memgen's
+  complete route, packing and topology and minimization together. (b) Pairs of heavy atoms
+  belonging to two different lipids closer than 2 Å. Every route that searches leaves more of
+  them as the membrane grows, faster than the area does. Tiling leaves none at any size,
+  because the lipids are the ones the patch equilibrated.],
+) <fig:scaling>
 
 #figure(
   table(
