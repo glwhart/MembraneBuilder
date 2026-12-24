@@ -79,22 +79,23 @@ five days and usually failed, at a different stage each time. The one build that
 apart in energy minimization, on clashes between the lipids it had inserted. PACKMOL
 @Martinez:2009 is a general packing program rather than a membrane builder, and it is what
 membrane tools reach for underneath, PACKMOL-Memgen @SchottVerdugo:2019 and Pestifer
-@Pestifer:2026 among them. It has no size ceiling. It solves a global packing problem instead,
-and on a bilayer at a realistic density that search does not converge.
+@Pestifer:2026 among them. It has no size ceiling. It solves a global packing
+problem instead, and at bilayer density that search leaves overlaps behind for a minimizer to
+take out.
 
 A bilayer has to be dense and free of overlaps at the same time, and satisfying both demands
-requires a search for an arrangement that meets them together. How long that search takes
-matters less than what it hands back. We gave PACKMOL a bilayer of only 312 lipids of one
-species, POPC, whose area per lipid is known from scattering, so that its answer could be
-checked against a measurement. It ran for 41 minutes, reported that it had ended without
-perfect packing, which is its own description of failure, and wrote out the best structure it
-had found anyway. In that structure two heavy atoms of different lipids are 0.5 Å apart, which
-is not a close contact but two atoms in the same place. PACKMOL's advice for the case is to
-raise the search effort and run again, and at four and then eight times the effort the closest
-contact did not improve. PACKMOL-Memgen packs the same bilayer in ten minutes and leaves
-0.53 Å. Contacts like these are why both tools tell a user to minimize carefully before
-starting any dynamics, and on our structures steepest descents stalls against machine
-precision at $10^17$ kJ/mol with the overlap still in place.
+requires a search for an arrangement that meets them together. The search does not have to
+finish the job, because a minimizer can take out what it leaves, so the real cost of this route
+is the packing and the repair together. We gave PACKMOL a bilayer of 312 lipids of one species,
+POPC, whose area per lipid is known from scattering, so that its answer could be checked
+against a measurement. It ran for 41 minutes and wrote a structure in which two heavy atoms of
+different lipids are 0.5 Å apart, which is not a close contact but two atoms in the same place.
+Raising the search effort four and then eight times did not improve it. PACKMOL-Memgen, which
+wraps PACKMOL for membranes, packs the same bilayer in ten minutes and leaves 0.53 Å, and then
+does what its documentation tells a user to do. It builds a topology and minimizes, and the
+repair works: the closest contact comes out at 1.5 Å, and pack and repair together take a
+quarter of an hour. At the sizes a membrane simulation usually needs, this route is a working
+one.
 
 MembraneBuilder does not ask for one step that satisfies both demands. Lipids are placed loose,
 so that no search is needed, and lipids that would make contacts are simply left out. The
@@ -190,14 +191,18 @@ is 2.40 Å, both with the periodic images included. Neither number is the outcom
 The first is the patch's own, since tiling cannot bring two lipids closer than the patch
 already had them, and the second is the cutoff the carving used.
 
-*Minimization.* @fig:main, panel c, puts three programs on the same membrane. PACKMOL reaches
-the right density and leaves heavy atoms 0.13 Å apart. Grid placement, which reaches a
+*Minimization.* @fig:main, panel c, puts three programs on the same membrane, each structure
+taken as the program writes it. PACKMOL reaches the right density and leaves heavy atoms
+0.13 Å apart. Grid placement, which reaches a
 requested area by constricting each lipid in the plane, keeps lipids further apart but pays for
 its density by distorting the molecule, landing at 56 Å². Steepest descents on the three structures ends differently in each
 case. Ours converges in 8 steps, the grid structure in 372 at ten times the energy, and
 PACKMOL's does not converge at all: two atoms a fifth of an angstrom apart put the energy at
 #sym.tilde$10^17$ kJ/mol, where every step overshoots and the minimizer stops against machine
-precision with the overlap still in place.
+precision with the overlap still in place. This is the packed file given to GROMACS directly,
+which is not how PACKMOL-Memgen asks to be used. Its own route builds an Amber topology and
+minimizes with sander, and on a 100 Å footprint that route does converge, in 963 s and to a
+closest contact of 1.48 Å.
 
 *Cost.* What the method costs is the patch equilibration. That cost scales with the patch
 rather than with the membrane, and it is paid once per composition. A patch of 180 lipids and
