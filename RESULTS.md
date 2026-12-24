@@ -388,11 +388,13 @@ the step that takes it there lowers the energy, and the minimizer keeps the
 step size it had.
 
 Two things this does not show, and neither should be claimed from it. The lipid
-was moved at most 2.7 Å as a rigid body, which cannot thread a tail through a
-ring, so the test says nothing about lipids that are interlocked rather than
-merely too close. And it is one overlap in an otherwise relaxed membrane, where
-there is always a direction that relieves it. That is not the situation a
-packer leaves.
+was moved at most 2.7 Å as a rigid body, so the test says nothing about lipids
+that are interlocked rather than merely too close. POPC has no ring, so there is
+no hard topological trap here of the kind cholesterol allows, but a tail laid
+between another lipid's two tails still has to be pulled back out, and a
+minimizer going downhill will not do that. And this is one overlap in an
+otherwise relaxed membrane, where some direction always relieves it. That is not
+the situation a packer leaves.
 
 ## 24 December 2026: how many overlaps does it take? (job 16688530)
 
