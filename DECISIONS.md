@@ -319,8 +319,9 @@ make one closer, which is the claim the note makes and this is the measurement o
 program is 1.48 Å at every size, and every lipid in it has exactly one partner at that
 distance, which is the grid spacing showing through.
 
-The number that matters for the note is not the worst pair but how many bad ones there are,
-because a single overlap minimizes away however severe it is. Pairs closer than 2.0 Å:
+The number that matters for the note is not the worst pair but how many bad ones there are.
+One overlap in a relaxed neighborhood minimizes away at any separation we tested, down to
+0.2 Å, which is measured in `RESULTS.md` under the eleven-point test. Pairs closer than 2.0 Å:
 
 | footprint | ours | grid program | PACKMOL | memgen, packed |
 |---|---|---|---|---|
@@ -354,10 +355,12 @@ The replacement is `figures/scaling.typ`, drawn the same way as the other figure
 number written into the file. Panel a is build time against footprint for the three routes we
 can run, with a dashed line at the two GPU-hours our patch equilibration costs, so the reader
 can see that we are not free either and that we are more expensive than anyone below about a
-150 Å footprint. Panel b is the count of inter-lipid pairs closer than 2 Å. That count is the
-honest version of the claim we used to make: a single overlap minimizes away however severe it
-is, as the eleven-point experiment showed, so the thing that breaks a build is how many there
-are. Ours is zero at every size. PACKMOL's rises by 37 times between 100 and 400 Å while the
+150 Å footprint. Panel b is the count of inter-lipid pairs closer than 2 Å. We used to
+argue from the worst pair, and the eleven-point test took that argument away: one lipid pushed
+to 0.2 Å from its neighbor minimizes in 76 steps. What the test does not cover is a lipid
+threaded through another, which no minimizer can undo, and we have not looked for those in a
+packed structure. Job 16688530 holds the separation at 0.5 Å and raises the number of bad
+contacts instead, to measure where a membrane stops being repairable. Ours is zero at every size. PACKMOL's rises by 37 times between 100 and 400 Å while the
 membrane grows by 16.
 
 CHARMM-GUI's limit is cited rather than drawn, because its published ceiling is in atoms and

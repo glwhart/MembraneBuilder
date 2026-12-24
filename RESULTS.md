@@ -352,3 +352,52 @@ The 400 Å bilayer, 5,000 lipids, with four times the default search, ran for
 4 hours 53 minutes and ended without perfect packing. It stopped on its own
 rather than running out of wall clock, so more time would not have helped. Four
 footprints, from 100 Å to 400 Å, and it never once satisfied its own tolerance.
+
+## 23 December 2026: how bad does one overlap have to be? (job 16668292)
+
+We had been saying that a structure with heavy atoms a few tenths of an
+angstrom apart cannot be minimized, and drawing the line at 2 Å because that is
+PACKMOL's default packing tolerance. That is a setting in a packer, not a
+measurement of anything. This measures it. One of our own 200 Å membranes,
+1,542 lipids, with a single lipid translated rigidly along the line joining its
+closest external pair until that pair sits at a chosen separation. Nothing else
+differs between the runs: same steepest descents, same force field, same box.
+
+| separation | steps | ended | final Fmax (kJ/mol/nm) |
+|---|---|---|---|
+| 0.2 Å | 76 | converged | 984 |
+| 0.4 Å | 128 | converged | 801 |
+| 0.6 Å | 77 | converged | 616 |
+| 0.8 Å | 63 | converged | 669 |
+| 1.0 Å | 45 | converged | 866 |
+| 1.2 Å | 47 | converged | 991 |
+| 1.4 Å | 45 | converged | 791 |
+| 1.6 Å | 75 | converged | 669 |
+| 1.8 Å | 39 | converged | 896 |
+| 2.0 Å | 44 | converged | 722 |
+| 2.4 Å | 56 | converged | 923 |
+
+Every one converged, and the cost does not grow as the overlap gets worse. The
+2 Å threshold we had been quoting is not where anything happens.
+
+The reason is in how GROMACS takes a steepest-descents step. The displacement
+is scaled by the largest force in the system, so a huge force does not produce
+a huge move. It produces a bounded move of the one atom that has it, while
+everything else stays put. One atom pressed into another has somewhere to go,
+the step that takes it there lowers the energy, and the minimizer keeps the
+step size it had.
+
+Two things this does not show, and neither should be claimed from it. The lipid
+was moved at most 2.7 Å as a rigid body, which cannot thread a tail through a
+ring, so the test says nothing about lipids that are interlocked rather than
+merely too close. And it is one overlap in an otherwise relaxed membrane, where
+there is always a direction that relieves it. That is not the situation a
+packer leaves.
+
+## 24 December 2026: how many overlaps does it take? (job 16688530)
+
+The companion test, holding the separation at 0.5 Å, which the single-lipid run
+fixed in 77 steps, and raising the count: 1, 3, 10, 30, 100, 300, 700 and 1,500
+lipids of the same 1,542 squeezed against a neighbor. Recorded for each: the
+pairs closer than 2 Å before minimization, whether it converged and in how many
+steps, the wall time, and the pairs closer than 2 Å left afterward. Running.
