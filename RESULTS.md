@@ -487,7 +487,55 @@ It worked, and it undercuts the threshold above.
 A structure with 7,305 bad pairs and a 0.09 Å worst contact, which stops GROMACS
 steepest descents in 11 steps, is repaired by sander. So the 0.1 to 0.2 Å edge
 measured above belongs to a minimizer and not to a membrane, and nothing in the
-note may say that a packed structure cannot be repaired. Job 16689872 tries the
-stalled structures again with a larger first step, a smaller one, and l-bfgs, to
-find out whether the stall is even a property of GROMACS or only of how we ran
-it.
+note may say that a packed structure cannot be repaired.
+
+### 24 December: the boundary, with the two variables separated (job 16689834)
+
+Lipids drawn from the whole membrane this time, and a move undone whenever it
+would take any pair below the target, so the worst contact is the target by
+construction and only the count changes.
+
+| worst pair | pairs < 2 Å | steps | ended | pairs < 2 Å after |
+|---|---|---|---|---|
+| 0.30 Å | 1,357 | 1,593 | converged | 0 |
+| 0.30 Å | 4,518 | 11 | machine precision | 4,510 |
+| 0.30 Å | 12,515 | 11 | machine precision | 12,527 |
+| 0.20 Å | 1,492 | 1,382 | converged | 0 |
+| 0.20 Å | 4,921 | 11 | machine precision | 4,918 |
+| 0.20 Å | 13,475 | 11 | machine precision | 13,475 |
+
+And one lipid moved, which makes 13 to 17 bad pairs, walked down to the edge:
+
+| worst pair | steps | ended |
+|---|---|---|
+| 0.20 Å | 85 | converged |
+| 0.18 Å | 300 | converged |
+| 0.16 Å | 108 | converged |
+| 0.14 Å | 137 | converged |
+| 0.12 Å | 11 | machine precision |
+| 0.10 Å | 11 | machine precision |
+| 0.09 Å | 11 | machine precision |
+
+Both variables matter and the boundary is a curve. With a dozen bad contacts it
+runs between 0.12 and 0.14 Å. With fifteen hundred the membrane still repairs at
+0.2 Å. With forty-five hundred it fails at 0.3 Å, a separation that is harmless
+on its own.
+
+The two trade off because these are per-atom forces. One atom squeezed from one
+side has a force that single precision can hold. Raise the count and atoms start
+being squeezed from several sides at once, and the sum overflows.
+
+### 24 December: the stall is an overflow, not a line search (job 16689872)
+
+Every stalled run reports `Maximum force = inf`. The three structures that
+stopped were given a first step ten times larger, fifty times larger, a hundred
+times smaller, and the l-bfgs minimizer in place of steepest descents. All twelve
+runs ended the same way, at machine precision with the force still infinite and
+not one atom moved.
+
+So this is not a minimizer that needs tuning. The force overflows single
+precision before any minimizer sees it, and no setting in an .mdp file recovers
+from that. There is no double-precision GROMACS on the cluster to test against,
+and sander, which is double precision, repairs the 400 Å memgen membrane from
+0.09 Å. That is the whole of the explanation. A packed bilayer is repairable, and
+the standard GROMACS route is the thing that cannot repair it.
