@@ -396,10 +396,40 @@ minimizer going downhill will not do that. And this is one overlap in an
 otherwise relaxed membrane, where some direction always relieves it. That is not
 the situation a packer leaves.
 
-## 24 December 2026: how many overlaps does it take? (job 16688530)
+## 24 December 2026: how many overlaps does it take? (jobs 16688530, 16689153)
 
-The companion test, holding the separation at 0.5 Å, which the single-lipid run
-fixed in 77 steps, and raising the count: 1, 3, 10, 30, 100, 300, 700 and 1,500
-lipids of the same 1,542 squeezed against a neighbor. Recorded for each: the
-pairs closer than 2 Å before minimization, whether it converged and in how many
-steps, the wall time, and the pairs closer than 2 Å left afterward. Running.
+The companion test. Hold the separation at 0.5 Å, which the single-lipid run
+fixed in 77 steps, and raise the count: 1, 3, 10, 30, 100, 300, 700 and 1,500
+lipids of the same 1,542 squeezed rigidly against a neighbor. Then fill in the
+plane, with 30, 300 and 1,500 lipids at 0.3, 0.2 and 0.1 Å as well, because the
+structures that actually failed had their closest pairs at a tenth of an
+angstrom rather than a half.
+
+Note that squeezing one lipid makes more than one bad contact. The lipid slides
+in as a rigid body, so its whole flank arrives at once: one lipid gives 8 pairs
+closer than 2 Å, and the count stays near 8 per lipid as more are moved.
+
+First five points, from job 16688530 before it was resubmitted:
+
+| lipids moved | pairs < 2 Å | steps | ended | pairs < 2 Å after |
+|---|---|---|---|---|
+| 1 | 8 | 338 | converged | 0 |
+| 3 | 24 | 309 | converged | 0 |
+| 10 | 84 | 224 | converged | 0 |
+| 30 | 247 | 501 | converged | 0 |
+| 100 | 931 | 493 | converged | 0 |
+
+931 bad pairs is twice what PACKMOL leaves at a 100 Å footprint, and the
+minimizer clears all of them in under 500 steps and 36 seconds. So count alone
+does not explain the failures either, at least not at this severity. The
+structures that stalled had closest pairs at 0.28 Å and 0.15 Å, not 0.5, and
+the boundary has to lie somewhere between 931 pairs at 0.5 Å, which is fine,
+and PACKMOL's 1,871 pairs at 0.28 Å, which is not.
+
+Job 16688530 was cancelled and resubmitted as 16689153 with the whole sweep in
+one script, after the squeeze step turned out to take 18 minutes for 100 lipids.
+It was copying the 2 MB heavy-atom array once per neighbor examined.
+
+The real-world version of the same question is already running: PACKMOL-Memgen's
+own route at a 400 Å footprint, job 16675102, which starts from 7,305 bad pairs
+at 0.09 Å.
