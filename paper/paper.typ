@@ -59,23 +59,20 @@ the protein. Cryo-electron tomography has drastically increased that scale. Whol
 systems, pili and efflux pumps are now resolved inside intact cells, and one machine of this
 kind is forty nanometers across. A bilayer wide enough to hold the machine, with a margin so
 the protein does not see its own periodic image, needs on the order of a hundred thousand
-lipids. Many molecular machines rely on being embedded in a membrane, so computational membranes
-are important for molecular dynamics (MD).
+lipids.
 
 This work began with simulations of the _Legionella pneumophila_ Dot/Icm type IV secretion
-system (T4SS) @Dutka:2023, a complex about forty nanometers across that spans both bacterial
-membranes. Simulating only its outer-membrane portion took a periodic box larger than 45 nm on
+system (T4SS) @Dutka:2023, a complex that spans both bacterial membranes. Simulating only its outer-membrane portion took a periodic box larger than 45 nm on
 a side to keep the complex from seeing its own image, and a taller box again once we began
-pulling proteins out through it with steered MD. At that scale the bilayer is most of the
+pulling proteins out through it with steered molecular dynamics. At that scale the bilayer is most of the
 system by atom count, water aside, so the lipids have to go in without the overlapping atoms
 that crash a run.
 
-The established builders meet this size badly. CHARMM-GUI, the most widely used of them, will
-not accept a structure file over 100 MB or a system over three million atoms
+The established builders meet this size badly. CHARMM-GUI is the most widely used of them, and
+it will not accept a structure file over 100 MB or a system over three million atoms
 @Jo:2008@Jo:2009@Wu:2014@CHARMMGUI_QA_2025. The T4SS protein alone is inside those limits and
-the solvated system around it is not. Its build is a pipeline that maps the protein, finds the
-polarity, inserts the lipids and then the ions, and on a system this size it ran for four or
-five days and usually failed, at a different stage each time. The one build that finished came
+the solvated system around it is not. On a system this size its build ran for four or five
+days and usually failed, at a different stage each time. The one build that finished came
 apart in energy minimization, on clashes between the lipids it had inserted. PACKMOL
 @Martinez:2009 is a general packing program rather than a membrane builder, and it is what
 membrane tools reach for underneath, PACKMOL-Memgen @SchottVerdugo:2019 and Pestifer
@@ -84,20 +81,18 @@ problem instead, and at bilayer density that search leaves overlaps behind for a
 take out.
 
 A bilayer has to be dense and free of overlaps at the same time, and satisfying both demands
-requires a search for an arrangement that meets them together. The search does not have to
-finish the job, because a minimizer can take out what it leaves, so the real cost of this route
-is the packing and the repair together. We gave PACKMOL a bilayer of 312 lipids of one species,
-POPC, whose area per lipid is known from scattering, so that its answer could be checked
-against a measurement. It ran for 41 minutes and wrote a structure in which two heavy atoms of
+requires a search for an arrangement that meets them together, so the cost of this route is the
+packing and the repair together. We gave PACKMOL a bilayer of 312 POPC lipids, whose area per
+lipid is known from scattering, so its answer could be checked against a measurement. It ran for 41 minutes and wrote a structure in which two heavy atoms of
 different lipids are 0.5 Å apart, which is not a close contact but two atoms in the same place.
 Raising the search effort four and then eight times did not improve it. PACKMOL-Memgen, which
-wraps PACKMOL for membranes, packs the same bilayer in ten minutes and leaves 0.53 Å, and then
-does what its documentation tells a user to do. It builds a topology and minimizes, and the
-repair works. The closest contact comes out at 2.5 Å, and pack and repair together take a
+wraps PACKMOL for membranes, packs the same bilayer in ten minutes and leaves 0.53 Å, then
+builds a topology and minimizes as its documentation directs. The closest contact comes out at
+2.5 Å, and pack and repair together take a
 quarter of an hour. At the sizes a membrane simulation usually needs, this route is a working
 one. The repair is beyond GROMACS. A packed bilayer carries per-atom forces large enough to
-overflow single precision, and GROMACS in its usual mixed-precision build then has no step it
-can take. PACKMOL-Memgen repairs in sander instead, in double precision and under an Amber
+overflow single precision, and GROMACS in its usual mixed-precision build then has no step to
+take. PACKMOL-Memgen repairs in sander instead, in double precision and under an Amber
 lipid force field, so a user heading for GROMACS has to carry the membrane across.
 
 MembraneBuilder does not ask for one step that satisfies both demands. Lipids are placed loose,
@@ -176,8 +171,7 @@ alone.
 
 *Area per lipid.* Five POPC patches of 180 lipids
 were compressed to different starting areas and handed to the barostat. Three started at
-66 Å², one at 80 and one at 55. They finish between 64.0 and 65.6 Å², and the two that started
-farthest apart end within 1.1 Å² of each other. Scattering puts POPC at 64.3 ± 1.3 Å² at the
+66 Å², one at 80 and one at 55. They finish between 64.0 and 65.6 Å². Scattering puts POPC at 64.3 ± 1.3 Å² at the
 same temperature @Kucerka:2011, which every one of the five reproduces. Where the compression
 stopped has no effect on the final area. The mixture behaves the same way. POPE and POPG
 in a three to one ratio equilibrate to 56.2 ± 1.2 Å² against a published CHARMM36 value of
@@ -216,7 +210,7 @@ rather than with the membrane, and it is paid once per composition. A patch of 1
 half. How long the barostat needs is a property of the lipid rather than of the method. POPC is
 flat from the first nanosecond. POPE:POPG takes about 25 ns, because phosphatidylethanolamine
 head groups hydrogen-bond to one another and the bilayer tightens slowly. Assembling the
-membrane afterward involves no simulation at all and costs nothing by comparison. Tiling a
+membrane afterward involves no simulation. Tiling a
 relaxed patch to 13.9 million atoms takes 1.7 s on one laptop core, and building a
 four-million-atom system with a protein hole, from reading the patch to writing the file, takes
 about a minute.
