@@ -95,8 +95,8 @@ overflow single precision, and GROMACS in its usual mixed-precision build then h
 take. PACKMOL-Memgen repairs in sander instead, in double precision and under an Amber
 lipid force field, so a user heading for GROMACS has to carry the membrane across.
 
-MembraneBuilder does not ask for one step that satisfies both demands. Lipids are placed loose,
-so that no search is needed, and lipids that would make contacts are simply left out. The
+MembraneBuilder does not ask for one step that satisfies both demands. Lipids go down on a
+lattice loose enough that overlaps are rare, and the few that would overlap are dropped. The
 density is fixed afterward, by a constant-pressure simulation. Such a simulation is affordable
 on a small system, so we equilibrate one periodic patch, a bilayer of a few hundred lipids in a
 box of seven or eight nanometers, and build the large membrane by laying copies of it side by
