@@ -412,3 +412,15 @@ Two things we could not do. There is no double-precision GROMACS on the cluster,
 natural control is missing, and we say so in the supplement. And the boundary was measured on
 our own membranes with lipids pushed together deliberately, not on packed output, because that
 is the only way to vary the two quantities independently.
+
+### Venue: Bioinformatics, as an Applications Note
+
+Gus decided on 25 December, after the last measurement the decision was waiting on came back.
+JOSS was the alternative and is not needed. The Applications Note category is judged on
+usefulness and validation rather than novelty, and the validation is now measurements against
+three other routes rather than assertions about them.
+
+One thing has to change before submission. Oxford allows about 2,000 words of main text
+alongside one figure, and the note runs 2,089. Roughly a hundred words have to come out, and
+the place to find them is the introduction, which now carries both the PACKMOL measurements
+and the overflow explanation.
