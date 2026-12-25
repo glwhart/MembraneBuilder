@@ -104,8 +104,10 @@ the right molecules nor, in the second case, contacts between them at all.
   for a composition and not again for a larger membrane. The open circle is PACKMOL-Memgen's
   complete route, packing and topology and minimization together. (b) Pairs of heavy atoms
   belonging to two different lipids closer than 2 Å. Every route that searches leaves more of
-  them as the membrane grows, faster than the area does. Tiling leaves none at any size,
-  because the lipids are the ones the patch equilibrated.],
+  them as the membrane grows, faster than the area does, and the worst of them gets worse at
+  the same time: PACKMOL's closest pair falls from 0.48 Å to 0.28 Å to 0.10 Å across these
+  three footprints. Both are what @tab:boundary measures against. Tiling leaves no pair under
+  2 Å at any size, because the lipids are the ones the patch equilibrated.],
 ) <fig:scaling>
 
 #figure(
@@ -147,10 +149,58 @@ run on each.
   ),
   caption: [Our membrane is already a minimum, because the lipids are the ones the patch
   equilibrated and tiling does not move them relative to each other. The grid structure settles
-  an order of magnitude higher in energy as its constricted bonds relax. PACKMOL's cannot be
-  minimized: two atoms a fifth of an angstrom apart put the potential energy near
-  #sym.tilde$10^17$ kJ/mol, where a step of any size overshoots.],
+  an order of magnitude higher in energy as its constricted bonds relax. PACKMOL's does not
+  move: GROMACS reports its largest force as infinity and the run ends with every overlap in
+  place.],
 ) <tab:minimize>
+
+= Where a minimizer gives up
+
+The stall above is an arithmetic overflow and not a line search that needs tuning. The three
+structures that stopped were run again with a first step ten times larger, fifty times larger
+and a hundred times smaller, and with l-bfgs in place of steepest descents. All twelve runs
+ended the same way, at machine precision with the largest force still reported as infinity and
+not one atom moved.
+
+Whether a membrane overflows depends on two things, and they trade off against each other. We
+measured the boundary on our own membranes rather than on anyone's packed output, so that the
+two could be varied independently: lipids drawn from the whole bilayer were translated rigidly
+until each sat a chosen distance from a neighbor, and any move that would have taken a pair
+below that distance was undone. The worst contact is therefore the chosen one by construction
+and only the count changes. Moving one lipid makes about fifteen bad contacts, because the
+whole flank of it arrives at once.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto),
+    align: (center, center, center, left),
+    stroke: none,
+    table.hline(),
+    table.header[*Worst contact*][*Pairs < 2 Å*][*Steps*][*Ended*],
+    table.hline(),
+    [0.30 Å], [1,357], [1,593], [converged, nothing left under 2 Å],
+    [0.30 Å], [4,518], [11], [overflow],
+    [0.30 Å], [12,515], [11], [overflow],
+    [0.20 Å], [1,492], [1,382], [converged, nothing left under 2 Å],
+    [0.20 Å], [4,921], [11], [overflow],
+    [0.20 Å], [13,475], [11], [overflow],
+    table.hline(),
+    [0.20 Å], [13], [85], [converged, nothing left under 2 Å],
+    [0.14 Å], [17], [137], [converged, nothing left under 2 Å],
+    [0.12 Å], [17], [11], [overflow],
+    [0.09 Å], [17], [11], [overflow],
+    table.hline(),
+  ),
+  caption: [The boundary is a curve in both variables. Fifteen bad contacts repair down to
+  about 0.13 Å, fifteen hundred still repair at 0.2 Å, and forty-five hundred overflow at
+  0.3 Å, a separation that is harmless on its own. Forces are summed per atom, so an atom
+  pressed from several sides overflows where an atom pressed from one side does not.],
+) <tab:boundary>
+
+A packed bilayer sits on the far side of this boundary at every size we built, and a tiled one
+is nowhere near it. None of it is a statement about the membranes. Double precision repairs the
+same structures, and PACKMOL-Memgen's route does exactly that with sander. We could not run the
+other half of the comparison, a double-precision GROMACS, because the cluster has no such build.
 
 = Cutting the hole for a protein
 

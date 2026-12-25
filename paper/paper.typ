@@ -95,7 +95,10 @@ wraps PACKMOL for membranes, packs the same bilayer in ten minutes and leaves 0.
 does what its documentation tells a user to do. It builds a topology and minimizes, and the
 repair works. The closest contact comes out at 2.5 Å, and pack and repair together take a
 quarter of an hour. At the sizes a membrane simulation usually needs, this route is a working
-one.
+one. The repair is beyond GROMACS. A packed bilayer carries per-atom forces large enough to
+overflow single precision, and GROMACS in its usual mixed-precision build then has no step it
+can take. PACKMOL-Memgen repairs in sander instead, in double precision and under an Amber
+lipid force field, so a user heading for GROMACS has to carry the membrane across.
 
 MembraneBuilder does not ask for one step that satisfies both demands. Lipids are placed loose,
 so that no search is needed, and lipids that would make contacts are simply left out. The
@@ -196,13 +199,16 @@ taken as the program writes it. PACKMOL reaches the right density and leaves hea
 0.13 Å apart. Grid placement, which reaches a
 requested area by constricting each lipid in the plane, keeps lipids further apart but pays for
 its density by distorting the molecule, landing at 56 Å². Steepest descents on the three structures ends differently in each
-case. Ours converges in 8 steps, the grid structure in 372 at ten times the energy, and
-PACKMOL's does not converge at all: two atoms a fifth of an angstrom apart put the energy at
-#sym.tilde$10^17$ kJ/mol, where every step overshoots and the minimizer stops against machine
-precision with the overlap still in place. This is the packed file given to GROMACS directly,
-which is not how PACKMOL-Memgen asks to be used. Its own route builds an Amber topology and
-minimizes with sander, and on a 100 Å footprint that route does converge, in 963 s and to a
-closest contact of 2.54 Å.
+case. Ours converges in 8 steps and the grid structure in 372 at ten times the energy.
+PACKMOL's does not move at all. GROMACS reports the largest force in it as infinity, so no
+step is defined. Scaling the first step from a hundredth to fifty times its value changes
+nothing, and neither does l-bfgs in place of steepest descents. Whether a membrane overflows
+depends on how many bad contacts it carries as well as on how close the worst of them is,
+because forces are summed per atom, and we locate that boundary in the supplement. The
+membrane itself is not the problem. PACKMOL-Memgen's own route minimizes with sander in double
+precision and repairs what GROMACS cannot, taking its 400 Å membrane from a 0.09 Å contact and
+7,305 pairs closer than 2 Å to a closest contact of 1.02 Å. The tiled membrane goes to GROMACS as written,
+with nothing to repair.
 
 *Cost.* What the method costs is the patch equilibration. That cost scales with the patch
 rather than with the membrane, and it is paid once per composition. A patch of 180 lipids and

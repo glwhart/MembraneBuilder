@@ -369,3 +369,46 @@ to compare a thin slab with the tall solvated box the T4SS actually needs.
 
 The figure is in the supplement. The note has one figure and four pages in Oxford's template,
 and both are still true with this added.
+
+### What a packed membrane can and cannot become, and what the note now argues
+
+Cayson's experience was that builds died in energy minimization on lipid clashes. Gus asked on
+24 December why, if a single overlap minimizes away, that kept happening. Chasing it changed
+the note's argument, so the measurements are worth having in full. They are in `RESULTS.md`
+under the three entries dated 23 and 24 December.
+
+The short version. GROMACS steepest descents stops dead on a packed bilayer, and the reason is
+not a line search that overshoots, which is what we had been writing. The largest force in the
+system is reported as infinity. It has overflowed single precision before any minimizer sees
+it, and nothing in an `.mdp` file recovers from that: a first step a hundred times smaller, ten
+and fifty times larger, and l-bfgs instead of steepest descents all end identically, at machine
+precision with no atom moved.
+
+Where the overflow happens depends on two things together, not on the worst contact alone and
+not on the count alone. Holding the worst contact fixed by construction and varying the number
+of bad contacts, fifteen of them repair down to about 0.13 Å, fifteen hundred still repair at
+0.2 Å, and forty-five hundred overflow at 0.3 Å, which is a separation that is harmless on its
+own. Forces are summed per atom, so an atom pressed from several sides overflows where an atom
+pressed from one side does not.
+
+None of that is a statement about membranes. PACKMOL-Memgen's full route at a 400 Å footprint,
+4,776 lipids, takes a structure with 7,305 pairs under 2 Å and a 0.09 Å worst contact and
+repairs it to a 1.02 Å worst contact with three pairs left. sander is double precision. So a
+packed bilayer is usable at every size we have built, and what cannot repair it is the
+standard GROMACS route.
+
+This is almost certainly what Cayson ran into. A stalled `gmx` minimization tells a user
+nothing about whether the structure was salvageable, and the message it gives looks the same
+whether the membrane is beyond help or one program away from being fine.
+
+What the note says now. The comparison is no longer that the packing routes produce something
+unusable. It is that they need a repair step, in a second program and under a second lipid
+force field, and that a user heading for GROMACS has to carry the membrane across from Amber.
+Ours is handed to GROMACS as written and converges in eight steps. The boundary and the
+overflow are a new supplement section, "Where a minimizer gives up", with the table; the note
+itself gives two sentences and points at it.
+
+Two things we could not do. There is no double-precision GROMACS on the cluster, so the
+natural control is missing, and we say so in the supplement. And the boundary was measured on
+our own membranes with lipids pushed together deliberately, not on packed output, because that
+is the only way to vary the two quantities independently.
