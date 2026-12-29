@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.spatial import cKDTree
 
-from .structure import Structure, concatenate, make_whole, read_pdb
+from .structure import Structure, concatenate, make_whole, read
 
 
 @dataclass
@@ -215,7 +215,11 @@ def build_parts(
 
     protein = None
     if protein_path is not None:
-        protein = read_pdb(str(protein_path))
+        # By extension, not read_pdb: a protein big enough to need a membrane
+        # this large is often too big for a PDB file, whose atom serial stops
+        # at 99,999 and residue number at 9,999.  The OMC of the Legionella
+        # T4SS is 424,975 atoms.
+        protein = read(str(protein_path))
         protein = Structure(
             coord=protein.coord,
             name=protein.name,

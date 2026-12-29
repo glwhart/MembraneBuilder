@@ -209,7 +209,7 @@ def main(argv=None) -> int:
     b = sub.add_parser("build", help="tile a relaxed patch into a full system")
     b.add_argument("patch", help="the equilibrated patch, a PDB file with a CRYST1 box")
     b.add_argument("--size", type=float, required=True, help="requested size in x and y, angstroms")
-    b.add_argument("--protein", help="a protein PDB file to put in the membrane")
+    b.add_argument("--protein", help="a protein to put in the membrane, PDB or GRO")
     b.add_argument("--protein-z", type=float, default=0.0, help="move the protein along z, angstroms")
     b.add_argument("--protein-cutoff", type=float, default=2.4, help="remove lipids closer than this to the protein")
     b.add_argument("--water", type=float, default=20.0, help="water left above and below the protein")
