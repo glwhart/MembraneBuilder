@@ -221,6 +221,49 @@ other half of the comparison, a double-precision GROMACS, because the cluster ha
   is not clearance.],
 ) <fig:hole>
 
+= How long a tiled membrane goes on looking tiled <sec:decay>
+
+The copies are identical when the large system starts, so the configuration carries an
+artificial periodicity at the patch's width. Nothing can take that away faster than lipids
+diffuse, and here is how long it takes. Fold every phosphorus into one tile and the copies of
+a lipid land on top of each other, because they began as copies. The measure is the mean
+resultant length of the phases of the $n^2$ copies of one lipid,
+
+$ R = abs( 1/n^2 sum_"copies" exp(2 pi i n x \/ L_x) ) $
+
+averaged over the lipids of one tile and over $x$ and $y$, with $n$ the number of tiles
+across. $R$ is 1 when the copies coincide and falls to what $n^2$ random phases give, 0.297
+for nine copies and 0.450 for four. Which lipids are copies of each other follows from the
+order in which tiling writes them; at the first frame of the run they still coincide to
+$R = 0.967$ and $R = 0.990$.
+
+Two membranes were run for 100 ns at constant pressure: 1,152 POPC tiled three by three from
+the 128-lipid patch, 6.4 nm across, and 1,056 POPC tiled two by two from the 264-lipid patch,
+9.2 nm across.
+
+#figure(
+  caption: [How much of the tiling a membrane still carries, normalized so that 1 is the start
+  and 0 is lipids with no relation to each other. An exponential fit gives 91 ns for the
+  narrower tiling and 157 ns for the wider one.],
+  table(
+    columns: 3, align: (right, right, right), stroke: none,
+    table.hline(),
+    [time], [6.4 nm tiles], [9.2 nm tiles],
+    table.hline(),
+    [1 ns], [0.99], [0.99],
+    [10 ns], [0.90], [0.95],
+    [25 ns], [0.73], [0.85],
+    [50 ns], [0.54], [0.67],
+    [100 ns], [0.32], [0.51],
+    table.hline(),
+  ),
+) <tab:decay>
+
+The wider tiling decays more slowly because two copies of a lipid have to move a larger
+fraction of a tile apart before their phases separate. Neither reaches the random value inside
+100 ns, so a measurement read off lipid positions should discard that stretch of the run. The
+area per lipid is not affected: it settles in the first nanosecond and does not move after.
+
 = Why the molecule list is read from the structure
 
 A GROMACS topology's `[ molecules ]` section is a list of names and counts, and `grompp` walks

@@ -156,9 +156,9 @@ placed loose, which makes the first minimization easy. The in-plane box then con
 the pressure is balanced, and that is what determines the area per lipid.
 
 *Tiling and carving.* Copies of the relaxed patch are laid side by side to the requested size. The
-hole for a protein is cut on the protein's own atoms rather than on a bounding box: a lipid
-goes if any of its heavy atoms comes within 2.4 Å of any protein heavy atom, whole lipids go
-and never part of one, and the search is periodic in the plane. The protein arrives with the
+hole for a protein is cut on the protein's own atoms rather than on a bounding box: a whole
+lipid goes if any of its heavy atoms comes within 2.4 Å of any protein heavy atom, and the
+search is periodic in the plane. The protein arrives with the
 bilayer normal along $z$, as the Orientations of Proteins in Membranes database supplies it @Lomize:2012. The molecule list the topology needs is read off
 the finished structure rather than asserted from the recipe, because carving
 splits a species into two runs and because `grompp` pairs structure with topology by position
@@ -202,9 +202,8 @@ precision and repairs what GROMACS cannot, taking its 400 Å membrane from a 0.0
 with nothing to repair.
 
 *Cost.* The method costs one patch equilibration. That cost scales with the patch
-rather than with the membrane, and it is paid once per composition. A patch of 180 lipids and
-70,000 atoms runs at 430 ns/day on one L40S GPU, so the 25 ns it needs costs an hour and a
-half. How long the barostat needs is a property of the lipid rather than of the method. POPC is
+rather than with the membrane, and it is paid once per composition. A patch of 180 lipids runs at 430 ns/day on one
+L40S GPU, so the 25 ns it needs costs an hour and a half. How long the barostat needs is a property of the lipid rather than of the method. POPC is
 flat from the first nanosecond. POPE:POPG takes about 25 ns, because phosphatidylethanolamine
 head groups hydrogen-bond to one another and the bilayer tightens slowly. Assembling the
 membrane afterward involves no simulation. Tiling a
@@ -222,10 +221,10 @@ small.
 
 Tiling has limits, and they come from the copies being
 identical. When the large system starts, the configuration carries an artificial periodicity at
-the patch's own width, about 7.5 nm here. Thermal motion removes it, and the tiled run above
-shows that the area per lipid is unaffected. A measurement that reaches that wavelength still
-needs a patch wider than the feature of interest, and an undulation spectrum is the usual
-case. One
+the patch's own width, about 7.5 nm here. Thermal motion removes it, but only as fast as lipids
+diffuse, which takes about a hundred nanoseconds here. The area per lipid is unaffected
+throughout. A measurement that reaches that wavelength still needs a patch
+wider than the feature of interest, and an undulation spectrum is the usual case. One
 patch also carries one composition and one leaflet asymmetry, so a membrane whose two leaflets
 differ needs a patch built that way.
 
