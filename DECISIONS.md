@@ -515,3 +515,36 @@ that will run. Pack the lipids tight enough for bilayer density and atoms are le
 each other, which crashes the first step. Place them loose enough to avoid that and the bilayer
 has holes in it, which is why our own placement is followed by staged compression. That
 dilemma, not the density and not the tension, is what one equilibrated patch gets around.
+
+## 29 December 2026: panel (d), and why panel (c)'s labels were small
+
+Gus asked whether panel (d) earns the area it takes, and then whether its
+vertical axis measures what matters, given the note says a single clash
+minimizes away and it is the number of clashes that defeats a minimizer.
+
+**The axis stays the closest heavy-atom pair.** The alternative was plotted and
+thrown away. Putting the number of pairs closer than 2 Å on the axis needs a
+threshold line to mean anything, and that line is not horizontal: the boundary
+runs in the supplement held the worst contact at 0.2 to 0.3 Å and varied only
+the count, so "about 4,500 fails" is a statement at that severity. Grid
+placement's worst contact is 1.48 Å and its 2,856 pairs minimize in 372 steps.
+One rule drawn across all three points would have put grid placement just under
+a cliff it is nowhere near. Both variables rank the three programs the same way
+here, so the tie goes to the measure that needs no threshold and does not scale
+with the size of the membrane: 17,625 pairs is a fact about a 400 Å membrane
+and means nothing to someone building 200 Å.
+
+**Panel (d) is smaller and panel (c) is wider,** and the real cause of panel
+(c)'s tiny lettering was neither. A panel width in main.typ is a scale factor,
+not a size. tiling.svg was drawn 419 pt wide and placed at 285, so its 8.5 pt
+labels printed at 5.8 pt. Both panels are now drawn at close to the size they
+are placed at, by `ang` in tiling.typ and `w` and `h` in compare.typ, and their
+lettering matches the rest of the figure. The figure is 470 × 368 pt, shorter
+than the 470 × 381 it replaces.
+
+**The numbers panel (d) plots are out of the Minimization paragraph.** PACKMOL's
+0.13 Å contact and grid placement's 56 Å² were in the figure and in the text.
+The text now says what the figure cannot: that PACKMOL leaves overlaps, that
+grid placement constricts each lipid in the plane, and that its molecules come
+out distorted. Eight words, not the twenty-five hoped for; that paragraph was
+already lean.

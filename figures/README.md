@@ -51,19 +51,28 @@ is given in the caption instead. The machine is about 40 nm from side to side.
 **main.typ** — the paper's one figure, which is layout only: it places
 t4ss.png, steps.svg, tiling.svg and compare.svg as panels a, b, c and d. Every
 number in it lives in those three sources, so a number is changed in one place.
-The four panel widths at the top of the file are the only thing to touch when
-the figure has to fit a different height. The figure is 470 pt wide and the
-page it goes on sets it to the full width of two columns, so making a panel
-wider makes the whole figure, and the space it takes in the note, taller.
+The four panel widths at the top of the file set how much of the 470 pt the
+figure is wide each panel gets, and the page it goes on sets that 470 pt to the
+full width of two columns, so making a panel wider makes the whole figure, and
+the space it takes in the note, taller.
+
+A panel width here is a scale factor, not a size: typst scales the whole SVG,
+lettering included.  tiling.svg placed at 285 pt when it was drawn 419 pt wide
+printed its 8.5 pt labels at 5.8 pt.  So the width to change for legibility is
+the one inside the panel's own source, `ang` in tiling.typ and `w` and `h` in
+compare.typ, which shrink the drawing and leave the type alone.  Both were set
+on 29 December so that each panel is placed at close to the size it is drawn:
+tiling.svg is 293 pt and goes in at 292, compare.svg is 170 pt and goes in at
+160.
 
 **hole.typ** — how the hole for a protein is decided. Both panels hold the same
 membrane, a 2×2 tiling of the relaxed patch, and the same protein, KcsA, drawn
 as the cross section of its heavy atoms through the bilayer. The dots are the
 head groups of one leaflet, and the window held 191 of them before the protein
-went in. In (a) a lipid goes if any of its atoms falls inside the rectangle
+went in. In (a) a lipid is removed if any of its atoms falls inside the rectangle
 spanning the protein's extreme x and y, which is the rule the published program
 used, and which leaves the 119 drawn there; the dashed line is that rectangle.
-In (b) a lipid goes if one of its heavy atoms comes within 2.4 Å of the
+In (b) a lipid is removed if one of its heavy atoms comes within 2.4 Å of the
 protein, which leaves 159. The 40 dots that are in (b) and not in (a) are lipids
 the rectangle takes out and the protein is not in the way of, and they leave
 2,500 Å² of bare membrane that has to close during the equilibration of the

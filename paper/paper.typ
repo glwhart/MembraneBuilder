@@ -210,19 +210,19 @@ The first is the patch's own, since tiling cannot bring two lipids closer than t
 already had them, and the second is the cutoff the carving used.
 
 *Minimization.* @fig:main, panel d, compares three programs on the same membrane, each
-structure taken as the program writes it. PACKMOL reaches the right density and leaves heavy atoms
-0.13 Å apart. Grid placement reaches a requested area by
-constricting each lipid in the plane. It keeps lipids further apart, but the molecules come out
-distorted and the area lands at 56 Å². Steepest descents on the three structures ends differently in each
-case. Ours converges in 8 steps and the grid structure in 372 at ten times the energy.
-PACKMOL's does not move at all. GROMACS reports the largest force in it as infinity, so no
-step is defined. Scaling the first step from a hundredth to fifty times its value changes
-nothing, and neither does l-bfgs in place of steepest descents. Forces are summed per atom, so whether a membrane
+structure taken as the program writes it. PACKMOL reaches the right density and leaves
+overlaps. Grid placement constricts each lipid in the plane to reach a requested area. The
+lipids stay apart, but the molecules come out distorted and the area lands short of the
+measured one. Steepest descents on the three structures ends differently in each case. Ours
+converges in 8 steps and the grid structure in 372 at ten times the energy. PACKMOL's does not
+move at all. GROMACS reports the largest force in it as infinity, so no step is defined. A
+first step a hundredth of the default, or fifty times it, changes nothing, and neither does
+l-bfgs in place of steepest descents. Forces are summed per atom, so whether a membrane
 overflows depends on how many bad contacts it carries as well as on how close the worst of them
-is. Neither failure is permanent, and double precision repairs the same structures.
-PACKMOL-Memgen's own route minimizes with sander, which takes its 400 Å membrane from a 0.09 Å
-contact and 7,305 pairs closer than 2 Å to a closest contact of 1.02 Å. The tiled membrane goes to GROMACS as written,
-with nothing to repair.
+is. Neither failure is permanent. Double precision repairs the same structures, and
+PACKMOL-Memgen's own route minimizes with sander, which takes its 400 Å membrane from 7,305
+pairs closer than 2 Å to a closest contact of 1.02 Å. The tiled membrane goes to GROMACS as
+written, with nothing to repair.
 
 *Cost.* The method simulates one patch and nothing else. The GPU time scales with the patch
 rather than with the membrane, and it is spent once per composition. A patch of 180 lipids runs

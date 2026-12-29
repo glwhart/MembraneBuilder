@@ -21,8 +21,8 @@
 
 #let t4ss-w = 180pt
 #let steps-w = 282pt
-#let tiling-w = 285pt
-#let compare-w = 177pt
+#let tiling-w = 292pt
+#let compare-w = 160pt
 
 #grid(
   columns: (t4ss-w, steps-w),

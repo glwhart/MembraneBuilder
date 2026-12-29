@@ -29,8 +29,8 @@
 #let bond = 1.54                 // a carbon-carbon bond, angstroms
 
 // ------------------------------------------------------------------ layout --
-#let w = 150pt
-#let h = 112pt
+#let w = 120pt
+#let h = 90pt
 #let xmin = 52.5
 #let xmax = 68.5
 #let ylo = 0.08
@@ -52,7 +52,7 @@
      centered(px(experiment.at(1)) - px(experiment.at(0)), text(size: 6.5pt, fill: slate)[experiment]))
 
   at(0pt, py(bond), line(length: w, stroke: (paint: accent, thickness: 0.8pt, dash: "dashed")))
-  at(w - 84pt, py(bond) - 10pt, box(width: 80pt, align(right,
+  at(w - 74pt, py(bond) + 2pt, box(width: 72pt, align(right,
      text(size: 6.5pt, fill: accent)[a carbon–carbon bond])))
 
   at(0pt, 0pt, rect(width: w, height: h, stroke: 0.6pt + ink))

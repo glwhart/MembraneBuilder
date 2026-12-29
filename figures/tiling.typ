@@ -11,10 +11,10 @@
 #set page(width: auto, height: auto, margin: 10pt, fill: white)
 #set text(font: ("Helvetica Neue", "Helvetica", "Arial"), size: 8.5pt)
 
-#let ang = 1.5pt          // one angstrom on the page
+#let ang = 1.03pt         // one angstrom on the page
 #let edge = 75.33          // the patch, angstroms
-#let r-lipid = 2.9pt
-#let r-mark = 3.8pt
+#let r-lipid = 2.0pt
+#let r-mark = 2.6pt
 
 #let pale = rgb("#7b8795")
 #let ink = rgb("#1f2933")
@@ -96,7 +96,7 @@
   dot(marked, fill: accent, r: r-mark)
 })
 
-#grid(columns: 2, column-gutter: 24pt, row-gutter: 7pt,
+#grid(columns: 2, column-gutter: 16pt, row-gutter: 6pt,
   [one relaxed patch], [the patch, and one copy of it],
   panel-a, panel-b,
 )
