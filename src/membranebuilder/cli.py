@@ -48,7 +48,8 @@ def cmd_patch(args) -> int:
     if args.prepare_relaxation:
         directory = relax.prepare_relaxation(
             args.prepare_relaxation, built, report.counts,
-            area_now=report.area_per_lipid, temperature=args.temperature,
+            area_now=report.area_per_lipid, area_target=args.area_target,
+            temperature=args.temperature,
             templates=_template_paths(args.lipid),
         )
         print(f"GROMACS inputs written to {directory}; run run.sh there")
@@ -192,6 +193,10 @@ def main(argv=None) -> int:
                    help="the proportion of each lipid in the lower leaflet, for an asymmetric membrane")
     p.add_argument("--box", type=float, default=70.0, help="patch size in x and y, angstroms")
     p.add_argument("--area", type=float, default=80.0, help="area per lipid to start from, square angstroms")
+    p.add_argument("--area-target", type=float, default=66.0,
+                   help="area per lipid to compress toward before the barostat runs, square "
+                        "angstroms; only has to be close, and a sterol mixture wants a smaller "
+                        "one than a phospholipid")
     p.add_argument("--midplane-gap", type=float, default=2.0, help="gap between the tail tips of the leaflets")
     p.add_argument("--water", type=float, default=20.0, help="empty z left for water on each side")
     p.add_argument("--clash", type=float, default=patch_module.DEFAULT_CLASH, help="heavy-atom overlap distance")

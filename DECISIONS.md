@@ -469,3 +469,25 @@ leaflet. The Implementation opening now names the first step before the middle o
 **Still open.** He asked whether Figure 1 should include a picture of the T4SS itself. And the
 main text now runs 2,119 words against the 2,000-word guideline, though the Oxford template
 still lays it out in four pages, which is the limit Oxford enforces.
+
+### 29 December 2026: cholesterol
+
+Gus asked for a cholesterol patch. The force field already had the molecule: CHL1 is in
+`charmm36-jul2022.ff/lipid.rtp` with its charges and bonds. What was missing was coordinates,
+and nothing on the cluster or in the repository contained a cholesterol.
+
+The renaming we expected to have to do turned out to be one atom. The PDB chemical component
+dictionary entry for cholesterol, CLR, names its atoms in the IUPAC steroid numbering, C1
+through C27 with the hydroxyl oxygen, and CHARMM uses the same numbering. The two heavy-atom
+name sets match exactly except that the oxygen is O1 there and O3 here. We took the ideal
+coordinates from the component definition, dropped its hydrogens, renamed that one atom, and
+let `pdb2gmx` put the hydrogens back from the residue topology. It built 74 atoms, 386.66
+a.m.u. and zero net charge, which is C27H46O. The template is `tests/data/CHL1.pdb`.
+
+`patch` gained an `--area-target`. The staged compression had a fixed target of 66 Å², which
+is a phospholipid number. A bilayer at 30 mol% cholesterol condenses to about 50, so without
+the flag the compression stops well short and the barostat has to walk the box a long way. The
+default is unchanged, so nothing that worked before changes.
+
+The first mixture is POPC with cholesterol at 7:3, 214 molecules, which compresses from a
+112 Å box to about 73. Job 16839998, one L40S.
