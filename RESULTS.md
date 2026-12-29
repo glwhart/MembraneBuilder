@@ -539,3 +539,56 @@ from that. There is no double-precision GROMACS on the cluster to test against,
 and sander, which is double precision, repairs the 400 Å memgen membrane from
 0.09 Å. That is the whole of the explanation. A packed bilayer is repairable, and
 the standard GROMACS route is the thing that cannot repair it.
+
+## 29 December 2026: how long a tiled membrane goes on looking tiled (no new runs)
+
+The Conclusion says the copies are identical when the large system starts, so the
+configuration carries an artificial periodicity at the patch's width, and that thermal motion
+removes it. We had never measured how long that takes. Two 100 ns runs from 20 December were
+sitting unanalyzed in `~/membranebuilder/period`: `run128`, 1,152 POPC tiled 3x3 from a
+128-lipid patch, 414,042 atoms, and `run264`, 1,056 POPC tiled 2x2 from a 264-lipid patch,
+393,828 atoms. Both completed the full 100 ns.
+
+**The measurement.** Fold every phosphorus into one tile and the copies of a lipid land on top
+of each other, because they started as copies. As the run goes on they wander apart, and when
+they are indistinguishable from unrelated lipids the membrane has forgotten it was tiled. The
+measure is the mean resultant length of the copies' phases,
+
+    R = | mean over the copies of exp(2 pi i n x / Lx) |
+
+averaged over the lipids of one tile and over x and y, with n the number of tiles across. R is
+1 when the copies coincide and falls to what n^2 random phases give, 0.297 for nine copies and
+0.450 for four. Which lipids are copies of each other comes from the order tiling writes them
+in, one whole tile after another; checked at the first frame, where the copies still coincide
+to R = 0.967 and R = 0.990.
+
+**It lasts about as long as the run.**
+
+| time | run128, 3x3, 6.4 nm tiles | run264, 2x2, 9.2 nm tiles |
+|---|---|---|
+| 0 | 1.00 | 1.00 |
+| 1 ns | 0.99 | 0.99 |
+| 10 ns | 0.90 | 0.95 |
+| 25 ns | 0.73 | 0.85 |
+| 50 ns | 0.54 | 0.67 |
+| 100 ns | 0.32 | 0.51 |
+
+(normalized so that 1 is the start and 0 is unrelated lipids). An exponential fit gives a decay
+time of 91 ns for the 6.4 nm tiles and 157 ns for the 9.2 nm tiles. Neither reaches the random
+value inside 100 ns.
+
+**Why it is slow, and why the larger patch is slower.** Nothing can erase the memory faster
+than lipids diffuse. Two copies of a lipid have to move an appreciable fraction of a tile apart
+before their phases separate, and a bigger tile needs a bigger displacement, so the 9.2 nm
+tiling decays more slowly than the 6.4 nm one. This is a property of the lipid, not of the
+builder, and no change to the method would speed it up.
+
+**What it means for the paper.** "Thermal motion removes it" is true but is not the whole
+truth, and on its own it reads as though the periodicity is gone by the time production starts.
+It is not: after 100 ns a third to a half of it is still there. Anything read off lipid
+positions inside the first hundred nanoseconds is not independent across tiles. The Conclusion
+has to say so, and should say what to do about it, which is to discard that stretch or to use
+a patch wider than the feature being measured.
+
+Scripts: `period/tilemem.sh` extracts the phosphorus tracks and the box, `period/tiledecay.py`
+does the measurement and writes `tiledecay_run128.npz` and `tiledecay_run264.npz`.
