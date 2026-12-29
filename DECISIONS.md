@@ -424,3 +424,48 @@ One thing has to change before submission. Oxford allows about 2,000 words of ma
 alongside one figure, and the note runs 2,089. Roughly a hundred words have to come out, and
 the place to find them is the introduction, which now carries both the PACKMOL measurements
 and the overflow explanation.
+
+### 29 December 2026: Gus's handwritten pass over pages 1–3
+
+Gus read the note on paper and marked the first three pages. The photographs are in his own
+Drive folder, not the repository; what he asked for is recorded here, because several of his
+marks are arguments and not wording.
+
+**The density objection, and the answer the note now gives.** Against the Summary's complaint
+that other builders want "a density of lipids the user has to supply in advance" he wrote *why
+is that bad? what else would you do?*, and beside our own claim, *it equilibrated to that
+precisely b/c we supplied the density in advance*. He is right that the patch is compressed
+toward an estimate, so the Summary cannot simply contrast "supplied" with "equilibrated". It
+now says why a supplied area is a problem, that the membrane comes out at the chosen area
+whether or not the force field agrees, and the Introduction states the evidence that ours does
+not depend on the input: patches started at 55 and at 80 Å² equilibrate to the same 64 Å².
+
+**One clash is not the argument; the count is.** Beside PACKMOL's 0.5 Å pair he wrote *just one
+clash — is that a problem?* and, against the sentence that called it a third of a
+carbon–carbon bond, *dramatic — not scholarly*. Our own boundary measurement says he is right:
+a single overlap minimizes away, and fifteen of them repair down to 0.13 Å. The Introduction
+now reports what PACKMOL leaves as a count, 476 pairs under 2 Å at a 100 Å footprint and 17,625
+at 400 Å, and says plainly that the count is what matters.
+
+**Atom count has nothing to do with clashes.** He circled "so the lipids" in "the bilayer is
+most of the system by atom count, water aside, so the lipids have to go in without the
+overlapping atoms that crash a run" and asked *why does B follow from A?* It does not. The
+clause is gone.
+
+**Other changes he asked for.** "The established builders handle this size poorly", not "meet
+this size badly". The PACKMOL sentence reversed so the tools come before the program. A
+paragraph break and a segue before PACKMOL-Memgen. "Like CHARMM-GUI" added where we say a
+search leaves overlaps behind, because CHARMM-GUI leaves them too. The cost of the repair
+stated ("most of it the packing"). "Taller box" said what it is taller than. "We add the scale,
+and an assembled membrane that needs no repair" marked *awkward, AI tell* and rewritten.
+"Nothing clashes where the copies meet, because of what the patch's own equilibration already
+did" marked *doesn't sound like a scientist* and replaced with his own sentence: clashes do not
+occur at the edges of patches when they are joined together, because of the periodic boundary
+conditions. The seam and the protein hole marked *two different ideas* and split into two
+paragraphs, with the amount he asked for about removing lipids that overlap the protein: 32 of
+the 191 lipids in a leaflet's window around KcsA, leaving about 2,500 Å² of bare membrane per
+leaflet. The Implementation opening now names the first step before the middle one.
+
+**Still open.** He asked whether Figure 1 should include a picture of the T4SS itself. And the
+main text now runs 2,119 words against the 2,000-word guideline, though the Oxford template
+still lays it out in four pages, which is the limit Oxford enforces.
