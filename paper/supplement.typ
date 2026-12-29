@@ -28,7 +28,7 @@
 Every run used GROMACS @Abraham:2015 with the CHARMM36 July 2022 port and TIP3P water at
 303.15 K. Electrostatics were treated with particle-mesh Ewald at a 1.2 nm real-space cutoff.
 Van der Waals interactions used a force switch between 1.0 and 1.2 nm with no dispersion
-correction, which is what the CHARMM36 lipid parameters were fitted with @Klauda:2010. Bonds
+correction, the combination the CHARMM36 lipid parameters were fitted with @Klauda:2010. Bonds
 to hydrogen were constrained with LINCS and the timestep was 2 fs. Temperature was held by
 velocity rescaling and pressure by the C-rescale barostat, coupled semiisotropically at 1 bar
 with the in-plane box free, so the membrane sets its own area. The input files are written by
@@ -154,7 +154,7 @@ run on each.
   place.],
 ) <tab:minimize>
 
-= Where a minimizer gives up
+= Where minimization fails
 
 The stall above is an arithmetic overflow and not a line search that needs tuning. The three
 structures that stopped were run again with a first step ten times larger, fifty times larger
@@ -168,7 +168,10 @@ two could be varied independently: lipids drawn from the whole bilayer were tran
 until each sat a chosen distance from a neighbor, and any move that would have taken a pair
 below that distance was undone. The worst contact is therefore the chosen one by construction
 and only the count changes. Moving one lipid makes about fifteen bad contacts, because the
-whole flank of it arrives at once.
+whole flank of it moves at once. All of it was done on membranes of one size, so the count
+and the number per unit area rise together and these runs cannot tell the two apart. The
+mechanism points to the local one. Forces are summed per atom, so overflow happens at an atom pressed
+from several sides at once, and a tally over the whole membrane reaches no atom in particular.
 
 #figure(
   table(
@@ -209,9 +212,9 @@ other half of the comparison, a double-precision GROMACS, because the cluster ha
   caption: [*How the hole for a protein is decided.* Both panels hold the same membrane, a
   2 × 2 tiling of the relaxed patch, and the same protein, KcsA, drawn as the cross section of
   its heavy atoms through the bilayer. The dots are the head groups of one leaflet, and the
-  window held 191 of them before the protein went in. (a) A lipid goes if any of its atoms
+  window held 191 of them before the protein went in. (a) A lipid is removed if any of its atoms
   falls inside the rectangle spanning the protein's extreme $x$ and $y$, which leaves the 119
-  drawn here; the dashed line is that rectangle. (b) A lipid goes if one of its heavy atoms
+  drawn here; the dashed line is that rectangle. (b) A lipid is removed if one of its heavy atoms
   comes within 2.4 Å of the protein, which leaves 159. The 40 dots drawn dark in (b) are the
   ones that are not in (a): lipids the rectangle takes out and the protein is not in the way
   of, so that the three counts can be read off the picture. Removing them

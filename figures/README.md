@@ -39,9 +39,22 @@ too dense and already below that line. PACKMOL reaches the right density and
 leaves atoms 0.13 Å apart. Only one point is in both the band and above the
 line.
 
+**t4ss.png** — the machine the builder was written for, the _Legionella
+pneumophila_ Dot/Icm type IV secretion system spanning both bacterial
+membranes. It is the right half of `figures/memb_system_new.png` in the Dot/Icm
+manuscript (`T4SS/icmx-paper`), cropped to its content and reduced to 1100 px
+wide. The letter B stamped on that half was painted out; nothing else in it was
+altered. There is no scale bar, because the camera of the rendering was not
+recorded with it and the pixel-to-nanometre scale cannot be recovered. The size
+is given in the caption instead. The machine is about 40 nm from side to side.
+
 **main.typ** — the paper's one figure, which is layout only: it places
-steps.svg, tiling.svg and compare.svg as panels a, b and c. Every number in it
-lives in those three files, so a number is changed in one place.
+t4ss.png, steps.svg, tiling.svg and compare.svg as panels a, b, c and d. Every
+number in it lives in those three sources, so a number is changed in one place.
+The four panel widths at the top of the file are the only thing to touch when
+the figure has to fit a different height. The figure is 470 pt wide and the
+page it goes on sets it to the full width of two columns, so making a panel
+wider makes the whole figure, and the space it takes in the note, taller.
 
 **hole.typ** — how the hole for a protein is decided. Both panels hold the same
 membrane, a 2×2 tiling of the relaxed patch, and the same protein, KcsA, drawn

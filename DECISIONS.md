@@ -491,3 +491,27 @@ default is unchanged, so nothing that worked before changes.
 
 The first mixture is POPC with cholesterol at 7:3, 214 molecules, which compresses from a
 112 Å box to about 73. Job 16839998, one L40S.
+
+### 29 December 2026: what the note says the problem is
+
+Two framings got written into the Summary and then taken out again, both on Gus's reading, and
+they are recorded here so they do not come back.
+
+The first was tension. The note said that building at an area per lipid the user supplies
+leaves the bilayer at that area "whether or not the force field agrees", which was meant to say
+that a wrong area is held against the force field's own equilibrium value. Under semi-isotropic
+constant pressure, which is what these systems run under, the barostat relaxes the box to the
+force field's area whatever the build started at, so no tension survives. The claim only holds
+under constant area or constant volume, which is not our case, and we have no measurement
+behind it. Out.
+
+The second was not knowing the density. Gus: "I think in general, people know the approximate
+density. The thing we kept running into is that our simulations would crash." Our own runs bear
+that out. We gave PACKMOL the measured POPC area and it still left 476 pairs under 2 Å, so the
+overlaps come from the packing search and not from a bad guess at the density.
+
+What the note claims now is the thing we actually hit. A builder has to hand back a structure
+that will run. Pack the lipids tight enough for bilayer density and atoms are left on top of
+each other, which crashes the first step. Place them loose enough to avoid that and the bilayer
+has holes in it, which is why our own placement is followed by staged compression. That
+dilemma, not the density and not the tension, is what one equilibrated patch gets around.

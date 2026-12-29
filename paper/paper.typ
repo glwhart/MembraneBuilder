@@ -31,12 +31,13 @@
 #block(text(size: 9.5pt)[
 *Summary:* Cryo-electron tomography resolves molecular machines tens of nanometers across.
 Simulations of these machines that include the membrane require a bilayer of tens of thousands
-of lipids. Established membrane builders either refuse a system that size or leave lipids
-overlapping, and they pack to an area per lipid the user chooses in advance, so the membrane
-comes out at the chosen area whether or not the force field agrees. MembraneBuilder equilibrates
-one small patch and repeats it periodically over the simulation cell. The patch is surrounded by
-its own periodic images, so the copies meet exactly at the edges, and the area per lipid is the
-one a constant-pressure run settled on, the same whether the patch started above it or below.
+of lipids. Established membrane builders either refuse a system that size or produce a
+structure that will not run. Packing the lipids to the density of a real membrane leaves
+overlapping atoms that crash the first step, and spacing them out to avoid that leaves holes in
+the bilayer.
+MembraneBuilder equilibrates one small patch and repeats it periodically over the simulation
+cell. The patch is surrounded by its own periodic images, so at the edges the copies meet
+exactly, and the area per lipid is the one a constant-pressure run settled on.
 The patch is equilibrated once per composition, an hour or two on one GPU. After that a membrane
 of more than ten million atoms can be laid down in under two seconds, ready to run, with no
 clashes to fix and no join to relax.
@@ -68,56 +69,60 @@ a side to keep the complex from seeing its own image, and a box taller than the 
 needs once we began pulling proteins out through it with steered molecular dynamics. The lipids
 have to go in without the overlapping atoms that crash a run.
 
-The established builders handle this size poorly. CHARMM-GUI is the most widely used of them,
+The established builders handle these large sizes poorly. CHARMM-GUI is the most widely used of them,
 and it will not handle a structure file larger than 100 MB or a system over three million atoms
 @Jo:2008@Jo:2009@Wu:2014@CHARMMGUI_QA_2025. The T4SS protein is inside those limits, but not
 once it is solvated. On a system this size, its build ran for four or five days and usually
 failed, at a different stage each time. The one build that finished came apart in energy
 minimization, because of clashes between the lipids it had inserted.
 
-Membrane tools reach underneath for PACKMOL @Martinez:2009, a general packing program rather
-than a membrane builder. PACKMOL-Memgen @SchottVerdugo:2019 and Pestifer @Pestifer:2026 both do.
-PACKMOL has no size ceiling, but it solves a global packing problem, and at bilayer density that
-search ends with overlaps still in it, for a minimizer to take out afterward. CHARMM-GUI leaves
+PACKMOL-Memgen @SchottVerdugo:2019 and Pestifer @Pestifer:2026 both do their packing with
+PACKMOL @Martinez:2009, a general packing program rather than a membrane builder.
+PACKMOL has no size ceiling. It solves a global packing problem, and at bilayer density that
+search ends with overlaps still in the structure, for a minimizer to take out afterward. CHARMM-GUI leaves
 them too.
 
-A bilayer has to be dense but free of overlaps, and finding one arrangement that realistically
-meets both criteria can be challenging. We gave PACKMOL a bilayer of 312 POPC lipids, whose
+A bilayer has to be at the density of a real membrane and free of overlaps, and finding one
+arrangement that realistically meets both criteria can be challenging. We gave PACKMOL a bilayer of 312 POPC lipids, whose
 density is known from scattering. It ran for 41 minutes and left 476 pairs of heavy atoms from
-different lipids closer than 2 Å, the closest of them 0.5 Å apart. Raising the search effort
-four and then eight times did not improve it. One such pair is not what matters, because a
-minimizer takes it out. The number is, and it rises faster than the membrane grows: 17,625 of
-them at a 400 Å footprint, where the structure no longer minimizes at all. We locate that
-boundary in the supplement.
+different lipids closer than 2 Å, the closest of them 0.5 Å apart, a third of a carbon–carbon
+bond. Raising the search effort
+four and then eight times did not improve it. A minimizer can remove a few pairs of clashes, but
+it will almost always fail on thousands. The number rises faster than the membrane grows,
+reaching 17,625 at a 400 Å footprint, where the structure no longer minimizes at all. The
+supplement measures where the failure sets in. With the worst contact held at 0.3 Å, about
+fourteen hundred bad contacts still minimize away and about forty-five hundred do not.
 
-The tools built on PACKMOL repair what it leaves behind. PACKMOL-Memgen packs the same bilayer
-in ten minutes and leaves 0.53 Å, then builds a topology and minimizes, which is what takes the
+The tools built on PACKMOL do not stop there. PACKMOL-Memgen packs the same bilayer
+in ten minutes and leaves 0.53 Å, then builds a topology and minimizes, and the minimization takes the
 clashes out. The closest contact comes out at 2.5 Å, and pack and repair together take a quarter
 of an hour, most of it the packing. At the sizes a membrane simulation usually needs, this route
 works. The repair cannot be done in GROMACS, though. A packed bilayer carries per-atom forces
 large enough to overflow single precision, and GROMACS in its usual mixed-precision build then
-has no step to take. PACKMOL-Memgen repairs in sander instead, in double precision and under an
-Amber lipid force field, so a user heading for GROMACS has to carry the membrane across.
+has no step to take. PACKMOL-Memgen does the repair with sander, the molecular dynamics engine
+in Amber, in double precision and under an Amber lipid force field, so anyone running
+GROMACS has to convert the files, and gets an Amber lipid force field whether or not the rest
+of the system uses one.
 
 MembraneBuilder separates the two requirements, reaching the right density and removing the
 clashes. Lipids are placed on a lattice loose enough that overlaps are rare, and the few that
 would overlap are dropped. The density is fixed afterward by a constant-pressure simulation. We
 equilibrate one periodic patch of a few hundred lipids, in a box seven or eight nanometers
-across, and build the large membrane by laying copies of it side by side (@fig:main, panel a).
-The barostat sets the area per lipid, not the value we compress toward: patches started at 55
-and at 80 Å#super[2] equilibrate to the same 64 Å#super[2].
+across, and build the large membrane by laying copies of it side by side (@fig:main, panel b).
+The barostat sets the area per lipid, not the value we compress toward. A composition nobody has
+measured therefore needs one patch equilibration, an hour or two on one GPU, to settle its
+area.
 
 Building a membrane from a small equilibrated patch is established practice. The VMD membrane
 plugin ships pre-equilibrated patches @Humphrey:1996, LipidWrapper cuts patches out of
 equilibrated bilayers to make curved membranes @Durrant:2014, and Pestifer relaxes patches of
 about a hundred lipids per leaflet and tiles them to the size a protein needs @Pestifer:2026.
-We take the same idea to the size a tomogram asks for, and the membrane it assembles needs no
-repair.
+We take the same idea to a hundred thousand lipids, and the membrane needs no repair.
 
 Clashes do not occur at the edges of patches when they are joined together, because of the
 periodic boundary conditions. A patch interacted with its periodic images during its
 equilibration, so every lipid near an edge spent that run surrounded by the molecules on the
-opposite edge (@fig:main, panel b). Laying a copy alongside puts those same molecules in those
+opposite edge (@fig:main, panel c). Laying a copy alongside puts those same molecules in those
 same places, as real neighbors instead of images, at the same distances. Every copy is the same
 clash-free patch, so no two lipids in the finished membrane are closer together than the closest
 two in the patch.
@@ -138,14 +143,19 @@ stands in wherever a protein has to be let into the membrane.
 #figure(
   placement: top,
   image("/figures/main.svg", width: 100%),
-  caption: [*Building a membrane from one equilibrated patch.* (a) The three steps at one scale. The 180 lipids of panels 1 and 2 are the same molecules, so
+  caption: [*The machine, and building a membrane from one equilibrated patch.* (a) The
+  _Legionella pneumophila_ Dot/Icm type IV secretion system the builder was written for, modeled
+  on the structure of Dutka et al. @Dutka:2023 and shown in cross section. The red band across
+  the top is the outer membrane and the green band is the inner membrane. The machine crosses
+  both and reaches into the cytoplasm below. It is about 40 nm from side to side. There is no
+  scale bar because the rendering's camera was not recorded with it. (b) The three steps at one scale. The 180 lipids of panels 1 and 2 are the same molecules, so
   the shrinking box is the whole of what the equilibration did. Head groups of one leaflet are
-  drawn, and the grey lines in panel 3 mark where copies meet. (b) One lipid, marked red,
+  drawn, and the grey lines in panel 3 mark where copies meet. (c) One lipid, marked red,
   interacted during the equilibration with four molecules past the patch's right edge. Those
   four are the open circles, drawn both where they sit inside the left edge and where
   periodicity put them beyond the right edge. In the right-hand picture a copy of the patch is
   laid alongside and the four are really there, the copy's own lipids, at the same distances.
-  The dashed line is where the copies meet. (c) Three programs asked for the same 400 Å
+  The dashed line is where the copies meet. (d) Three programs asked for the same 400 Å
   footprint from the same POPC template. The horizontal axis is twice that footprint divided by
   the number of lipids each program placed. The band is the measured value for POPC at 303 K
   @Kucerka:2011. The vertical axis is the shortest distance between heavy atoms of two
@@ -154,8 +164,9 @@ stands in wherever a protein has to be let into the membrane.
 
 = Implementation
 
-MembraneBuilder runs in three steps. It places the lipids, relaxes them, and tiles the result.
-The middle step is a GROMACS job that the program writes and the user submits.
+MembraneBuilder runs in three steps. It places the lipids, relaxes them, and then builds the
+full membrane out of copies of the relaxed patch. The middle step is a GROMACS job that the
+program writes and the user submits.
 
 *Placement.* Lipids are placed on a lattice at a requested area per lipid, each leaflet filled
 independently, with heights set by the head group so that the two leaflets meet at a common
@@ -166,15 +177,15 @@ periodic images, and a lipid that cannot be placed without a contact is left out
 compresses it in the plane toward the expected area in stages, solvates it, warms it, and
 finishes with a constant-pressure run with the in-plane box free. The patch is deliberately
 placed loose, which makes the first minimization easy. The in-plane box then contracts until
-the pressure is balanced, and that is what determines the area per lipid.
+the pressure is balanced, which sets the area per lipid.
 
 *Tiling and carving.* Copies of the relaxed patch are laid side by side to the requested size. The
 hole for a protein is cut on the protein's own atoms rather than on a bounding box: a whole
-lipid goes if any of its heavy atoms comes within 2.4 Å of any protein heavy atom, and the
-search is periodic in the plane. The protein arrives with the
-bilayer normal along $z$, as the Orientations of Proteins in Membranes database supplies it @Lomize:2012. The molecule list the topology needs is read off
-the finished structure rather than asserted from the recipe, because carving
-splits a species into two runs and because `grompp` pairs structure with topology by position
+lipid is removed if any of its heavy atoms comes within 2.4 Å of any protein heavy atom, and
+the search is periodic in the plane. The protein is expected with the bilayer normal along $z$,
+which is how the Orientations of Proteins in Membranes database supplies it @Lomize:2012. The
+molecule list the topology needs is counted off the finished structure rather than taken from
+the composition the user asked for, because carving splits a species into two runs and because `grompp` pairs structure with topology by position
 alone.
 
 = Results
@@ -189,8 +200,8 @@ in a three to one ratio equilibrate to 56.2 ± 1.2 Å² against a published CHAR
 
 *Tiling.* Nine copies of the relaxed patch, 1,620 lipids, run under the same conditions
 give 63.7 ± 0.2 Å² against the patch's own 64.7 ± 0.9. The fluctuation falls by about the
-factor of three that nine times as many lipids should give, which is what a membrane with no
-seam looks like.
+factor of three that nine times as many lipids should give, as it would in a membrane with no
+seam.
 
 *Clearances.* In a 4.7-million-atom membrane tiled around
 KcsA, the closest pair of lipid heavy atoms is 2.68 Å and the closest lipid atom to the protein
@@ -198,8 +209,8 @@ is 2.40 Å, both with the periodic images included. Both numbers were fixed befo
 The first is the patch's own, since tiling cannot bring two lipids closer than the patch
 already had them, and the second is the cutoff the carving used.
 
-*Minimization.* @fig:main, panel c, puts three programs on the same membrane, each structure
-taken as the program writes it. PACKMOL reaches the right density and leaves heavy atoms
+*Minimization.* @fig:main, panel d, compares three programs on the same membrane, each
+structure taken as the program writes it. PACKMOL reaches the right density and leaves heavy atoms
 0.13 Å apart. Grid placement reaches a requested area by
 constricting each lipid in the plane. It keeps lipids further apart, but the molecules come out
 distorted and the area lands at 56 Å². Steepest descents on the three structures ends differently in each
@@ -208,15 +219,14 @@ PACKMOL's does not move at all. GROMACS reports the largest force in it as infin
 step is defined. Scaling the first step from a hundredth to fifty times its value changes
 nothing, and neither does l-bfgs in place of steepest descents. Forces are summed per atom, so whether a membrane
 overflows depends on how many bad contacts it carries as well as on how close the worst of them
-is. We locate that boundary in the supplement. The membrane can be repaired, only not in
-GROMACS. PACKMOL-Memgen's own route minimizes with sander in double
-precision and repairs what GROMACS cannot, taking its 400 Å membrane from a 0.09 Å contact and
-7,305 pairs closer than 2 Å to a closest contact of 1.02 Å. The tiled membrane goes to GROMACS as written,
+is. Neither failure is permanent, and double precision repairs the same structures.
+PACKMOL-Memgen's own route minimizes with sander, which takes its 400 Å membrane from a 0.09 Å
+contact and 7,305 pairs closer than 2 Å to a closest contact of 1.02 Å. The tiled membrane goes to GROMACS as written,
 with nothing to repair.
 
-*Cost.* The method costs one patch equilibration. That cost scales with the patch
-rather than with the membrane, and it is paid once per composition. A patch of 180 lipids runs at 430 ns/day on one
-L40S GPU, so the 25 ns it needs costs an hour and a half. How long the barostat needs is a property of the lipid rather than of the method. POPC is
+*Cost.* The method simulates one patch and nothing else. The GPU time scales with the patch
+rather than with the membrane, and it is spent once per composition. A patch of 180 lipids runs
+at 430 ns/day on one L40S GPU, so 25 ns takes an hour and a half. How long the barostat needs is a property of the lipid rather than of the method. POPC is
 flat from the first nanosecond. POPE:POPG takes about 25 ns, because phosphatidylethanolamine
 head groups hydrogen-bond to one another and the bilayer tightens slowly. Assembling the
 membrane afterward involves no simulation. Tiling a
@@ -228,7 +238,7 @@ about a minute.
 
 The patch has to be large enough to reproduce the measured density. Patches of
 128, 180 and 264 lipids give areas per lipid of 65.4, 64.2 and 65.5 Å², all inside the experimental band, while a
-32-lipid patch gives 67.3 Å² and falls outside it. Across that range the equilibration costs
+32-lipid patch gives 67.3 Å² and falls outside it. Across that range the equilibration takes
 between twenty minutes and two hours for each composition, so there is little to gain by going
 small.
 
@@ -242,7 +252,7 @@ patch also carries one composition and one leaflet asymmetry, so a membrane whos
 differ needs a patch built that way.
 
 The equilibration is done once per composition, so it need not be done by every user. A patch is a few megabytes, so a library of relaxed patches, one per composition and
-force field, turns the cost of a large membrane into the cost of copying coordinates. We
+force field, would reduce building a large membrane to copying coordinates. We
 distribute the patches used here with the program and intend to add others.
 
 #v(1em)
