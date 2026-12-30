@@ -15,6 +15,7 @@ number, not from its value, and consecutive residues never collide.
 
 from __future__ import annotations
 
+import gzip
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -160,6 +161,18 @@ def concatenate(parts: list[Structure], box=None) -> Structure:
 # -- reading ---------------------------------------------------------------------
 
 
+def _open_text(path):
+    """Open a text file, decompressing it when the name says it is gzipped.
+
+    Structures come from the PDB and from the OPM database compressed as often
+    as not, and decompressing one before reading it is a step with nothing in
+    it.
+    """
+    if str(path).endswith(".gz"):
+        return gzip.open(path, "rt")
+    return open(path, "r")
+
+
 def _guess_element(name: str, resname: str) -> str:
     """Work out the element when columns 77-78 are blank.
 
@@ -189,10 +202,30 @@ def read_pdb(path) -> Structure:
     """Read ATOM and HETATM records by fixed columns.
 
     TER, CONECT and every other record is dropped: this package writes its own.
-    A CRYST1 line, if present, sets the box.
+    A CRYST1 line sets the box, unless its cell angles are not all right
+    angles.  Only orthorhombic boxes are supported, so a triclinic or
+    hexagonal cell leaves the box unset rather than being rounded to its
+    diagonal, and a build that needs the box then stops instead of tiling the
+    wrong shape.
+
+    Two dialects of the format would otherwise be read as extra atoms.  Where
+    a residue was modeled in more than one position the file carries both,
+    distinguished by the alternate-location letter in column 17, and taking
+    them all gives two copies of part of the protein about a bond length
+    apart.  163 of the 1,000 structures in the sweep do this.  An NMR or
+    cryo-EM ensemble carries every model in one file between MODEL and ENDMDL
+    records, and taking them all gives up to 32 superimposed copies of the
+    whole thing.  Here the first alternate location of each atom and the first
+    model are kept, which is what every other reader does.
+
+    A file whose name ends in .gz is decompressed as it is read.
     """
     coord, name, resname, chain, resid, icode, element, record = ([] for _ in range(8))
     box = None
+    # Atoms already taken at an alternate location, keyed by the residue and
+    # atom name, so that only the first letter of a set is kept.
+    taken: set = set()
+    past_first_model = False
     # The residue column holds four digits, so a structure with more than 9,999
     # residues in a chain overflows it and the depositor writes **** instead.
     # Both of the large assemblies we tried from the OPM database do this.  The
@@ -200,18 +233,31 @@ def read_pdb(path) -> Structure:
     counted = 0
     names_here = None
     previous = (None, None)
-    with open(path, "r") as handle:
+    with _open_text(path) as handle:
         for line in handle:
             if line.startswith("CRYST1"):
                 try:
-                    box = [float(line[6:15]), float(line[15:24]), float(line[24:33])]
+                    cell = [float(line[6:15]), float(line[15:24]), float(line[24:33])]
+                    angles = [float(line[33:40]), float(line[40:47]), float(line[47:54])]
                 except ValueError:
                     box = None
+                    continue
+                box = cell if all(abs(a - 90.0) < 0.5 for a in angles) else None
+                continue
+            if line.startswith("ENDMDL"):
+                past_first_model = True
+                continue
+            if past_first_model:
                 continue
             if not (line.startswith("ATOM") or line.startswith("HETATM")):
                 continue
             if len(line) < 54:
                 raise ValueError(f"short ATOM record in {path}: {line!r}")
+            if line[16] != " ":
+                key = (line[12:16], line[17:27])
+                if key in taken:
+                    continue
+                taken.add(key)
 
             def field(key: str) -> str:
                 a, b = _COL[key]
@@ -464,7 +510,7 @@ def read_gro(path) -> Structure:
     residue number, five for the residue name, five for the atom name, five for
     the serial, then three coordinates of eight columns each.
     """
-    with open(path) as handle:
+    with _open_text(path) as handle:
         lines = handle.read().splitlines()
     n = int(lines[1])
     body = lines[2 : 2 + n]
@@ -478,7 +524,14 @@ def read_gro(path) -> Structure:
         name[i] = line[10:15].strip()
         coord[i] = (float(line[20:28]), float(line[28:36]), float(line[36:44]))
     coord *= 10.0
-    box = np.asarray([float(v) for v in lines[2 + n].split()[:3]], dtype=float) * 10.0
+    cell = [float(v) for v in lines[2 + n].split()]
+    if len(cell) > 3 and any(abs(v) > 1e-6 for v in cell[3:]):
+        raise ValueError(
+            f"{path} has a triclinic box and only orthorhombic boxes are supported. "
+            "Relax the patch in a rectangular box, or convert it with "
+            "gmx trjconv -ur rect."
+        )
+    box = np.asarray(cell[:3], dtype=float) * 10.0
     element = np.asarray([_guess_element(f" {a:<3s}"[:4], r) for a, r in zip(name, resname)], dtype=object)
     return Structure(
         coord=coord,
@@ -494,9 +547,10 @@ def read_gro(path) -> Structure:
 
 
 def read(path) -> Structure:
-    """Read by the file's extension."""
+    """Read by the file's extension, ignoring a .gz on the end."""
     path = str(path)
-    if path.endswith(".gro"):
+    stem = path[:-3] if path.endswith(".gz") else path
+    if stem.endswith(".gro"):
         return read_gro(path)
     return read_pdb(path)
 
