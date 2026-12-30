@@ -193,6 +193,13 @@ def read_pdb(path) -> Structure:
     """
     coord, name, resname, chain, resid, icode, element, record = ([] for _ in range(8))
     box = None
+    # The residue column holds four digits, so a structure with more than 9,999
+    # residues in a chain overflows it and the depositor writes **** instead.
+    # Both of the large assemblies we tried from the OPM database do this.  The
+    # number is gone, so these rebuild it.
+    counted = 0
+    names_here = None
+    previous = (None, None)
     with open(path, "r") as handle:
         for line in handle:
             if line.startswith("CRYST1"):
@@ -216,7 +223,21 @@ def read_pdb(path) -> Structure:
             resname.append(field("resname").strip())
             ch = field("chain").strip()
             chain.append(ch if ch else "A")
-            resid.append(int(field("resseq")))
+            try:
+                number = int(field("resseq"))
+                counted, names_here = number, None
+            except ValueError:
+                # Atom names are unique within a residue, so a name that has
+                # already appeared means the next residue has started.
+                here = raw_name.strip()
+                if (names_here is None or here in names_here
+                        or (resname[-1], ch) != previous):
+                    counted += 1
+                    names_here = set()
+                names_here.add(here)
+                number = counted
+            previous = (resname[-1], ch)
+            resid.append(number)
             icode.append(field("icode").strip())
             el = line[76:78].strip() if len(line) >= 78 else ""
             element.append(el.upper() if el else _guess_element(raw_name, field("resname")))
