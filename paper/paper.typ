@@ -209,6 +209,23 @@ is 2.40 Å, both with the periodic images included. Both numbers were fixed befo
 The first is the patch's own, since tiling cannot bring two lipids closer than the patch
 already had them, and the second is the cutoff the carving used.
 
+*Structures from the database.* The three measurements above were made on one protein we
+chose. To see what they are on proteins we did not, we built a membrane around each of 1,000
+entries drawn at random from the Orientations of Proteins in Membranes database
+@Lomize:2012, from a patch of POPE, POPC and POPG in a five to three to two ratio, with the
+box sized to the protein. 987 of the 1,000 finished with the closest pair of lipid heavy
+atoms no closer than the patch's own, no lipid within the carving cutoff of the protein, and
+the atom count in the file equal to the one reported. The remaining 13 stopped and said that
+the protein is not in the membrane and not on it. Every one of them is an entry whose
+reference membrane is curved rather than flat, so the midplane that the database puts at
+zero for a flat entry is as much as 600 Å away. Told the mean height of its own curved
+surface instead, each of the 13 builds and meets the same three measurements.
+
+Reading the files took more care than building the membranes. 163 of the 1,000 model part of
+a side chain in two positions and carry both, and three hold an ensemble of up to 32 models
+of the whole protein. A reader that takes every atom record returns atoms that are not there,
+and the carve then cuts the membrane around them.
+
 *Minimization.* @fig:main, panel d, compares three programs on the same membrane, each
 structure taken as the program writes it. PACKMOL reaches the right density and leaves
 overlaps. Grid placement constricts each lipid in the plane to reach a requested area. The

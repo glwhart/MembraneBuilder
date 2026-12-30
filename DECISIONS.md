@@ -614,3 +614,47 @@ the membrane's height and insists the protein still lands on the lipids, which
 is the case that put the membrane attack complex a hundred angstroms off. The
 other checks that `--membrane-at 0` sends z = 0 in the protein's own file to
 the midplane, which is what a structure from OPM needs.
+
+## 30 December 2026: a thousand structures from the OPM database
+
+The sweep that had run on 150 structures was widened to 1,000, drawn at random with seed 7
+from the 8,915 primary structures of the OPM database. Each one is stripped of its dummy
+beads, given a membrane sized to its own footprint plus 40 Å up to a 420 Å cap, and built
+from the 5:3:2 POPE:POPC:POPG patch at `~/icmx/memb/patch.gro`. The scripts are
+`~/opm_fetch.py` and `~/opm_more.py` to download, `~/opm_build.py` to build, and the output
+is in `~/membranebuilder/sweep/sweep.out` and `sweep.tsv` on the cluster.
+
+**987 of the 1,000 built clean.** In every one of them the closest pair of lipid heavy atoms
+is 2.53 Å, the patch's own, so tiling never made a contact worse anywhere in the set. No
+carve left a lipid inside the 2.4 Å cutoff. No atom count disagreed with the report. The
+whole set took 55 min on four cores.
+
+**The 13 that stopped are all curved-membrane entries, and the guard is right about them.**
+The message was the one added with `check_placement`: the protein is not in the membrane and
+not on it. Checking their dummy beads settles why. A flat OPM entry has beads at exactly two
+heights, ±15 Å, with the midplane at zero. All 13 of these have beads at hundreds of distinct
+heights and a surface sitting 26 to 600 Å from zero, so `--membrane-at 0` asks for the
+bilayer in the wrong place. Six are proteins that bend membranes (Bin1/amphiphysin, PACSIN
+1/2/3, MscS open and closed); the rest are large respiratory and photosynthetic assemblies
+modeled curved. `~/recheck.py` rebuilds all 13 at the mean height of their own curved
+surface, and all 13 then build and pass the same three checks. So the real count is 1,000 of
+1,000, with 13 of them needing to be told where their membrane is.
+
+**Reading the files was the weak point, not building the membranes.** Counting the dialects
+across the 1,000 (`~/dialects.py`) found that 163 carry alternate locations, three are
+ensembles of 10, 20 and 32 models, seven use insertion codes, 46 leave the element columns
+blank, and 244 declare a cell that is not rectangular. The reader took every atom record, so
+those 163 were built with two copies of part of the protein about a bond length apart and
+those three with up to 32 superimposed copies. Nothing crashes. The carve cuts the membrane
+around atoms that are not there and the build reports a clearance it does not have.
+
+That is fixed in `read_pdb`: the first alternate location of each atom wins, reading stops at
+the first `ENDMDL`, a cell whose angles are not right angles leaves the box unset rather than
+being rounded to its diagonal, and `.gz` input is decompressed on the way in. `read_gro` now
+refuses a triclinic box instead of silently keeping its diagonal. `tests/test_dialects.py`
+holds one test per case with the count from the sweep in its docstring, so the reason each
+one is there is on the page.
+
+**The lesson for the rest of the work.** The 150-structure sweep passed 150 of 150 and told
+us nothing about any of this, because every check it made was on the membrane and none on
+the protein that was read. A check is only worth what it looks at.

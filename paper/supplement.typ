@@ -224,6 +224,62 @@ other half of the comparison, a double-precision GROMACS, because the cluster ha
   is not clearance.],
 ) <fig:hole>
 
+= A thousand structures from the database <sec:sweep>
+
+Everything else here is measured on proteins we chose. This section is the same measurements
+on 1,000 we did not: entries drawn at random, with seed 7, from the 8,915 primary structures
+of the Orientations of Proteins in Membranes database @Lomize:2012, each one supplied already
+oriented along the membrane normal with its bilayer midplane at zero. The dummy beads that
+mark the leaflets were stripped, the membrane was sized to the protein's own footprint plus
+40 Å up to a cap of 420 Å, and the patch was a 73.5 Å square of POPE, POPC and POPG in a five
+to three to two ratio, equilibrated under the settings above. The whole set was built in 55 min on four cores, a median of 2.7 s each and
+19.0 s for the largest. The proteins run from 41 to 144,312 atoms and the holes cut for them
+from 2 to 2,257 lipids.
+
+Three things were measured on every build, and they are the three that a build can get wrong
+without failing.
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    align: (left, left, right),
+    stroke: none,
+    table.hline(),
+    table.header([*Measurement*], [*What would be wrong*], [*Range over 987*]),
+    table.hline(),
+    [closest pair of lipid heavy atoms], [tiling brought two lipids together at a join], [2.53 Å, every one],
+    [closest lipid atom to the protein], [the carve missed a lipid inside the cutoff], [2.40 to 4.47 Å],
+    [atoms in the file against the report], [a column overflowed and atoms were lost], [equal, every one],
+    table.hline(),
+  ),
+  caption: [*What was checked on each of the 1,000 builds.* The closest pair is the patch's
+  own 2.53 Å in all 987 that finished, which is what tiling with no relaxed join should give:
+  copies laid side by side cannot bring two lipids closer than the patch already had them. The
+  closest approach never falls below the 2.4 Å the carve was told to clear.],
+) <tab:sweep>
+
+The other 13 stopped rather than finishing, each with the message that the protein is not in
+the membrane and not on it. All 13 are entries whose reference membrane is curved: the dummy
+beads take hundreds of distinct heights instead of the two a flat bilayer has, and the surface
+sits between 26 and 600 Å from zero. Six are proteins that bend a membrane for a living, the
+BAR domains of Bin1/amphiphysin and of PACSIN 1, 2 and 3 and the mechanosensitive channel MscS
+in both its open and closed forms; the rest are large respiratory and photosynthetic
+assemblies modeled in curved membranes. A flat bilayer is the wrong reference for any of them,
+and the message is the one a user needs. Given the mean height of its own curved surface in
+place of zero, every one of the 13 builds and meets the three measurements of @tab:sweep.
+
+The files themselves needed more care than the membranes. 163 of the 1,000 carry a side chain
+modeled in two positions, both present and distinguished only by the letter in column 17 of
+the atom record; three hold an ensemble, of 10, 20 and 32 models of the whole protein; seven
+use insertion codes to keep residues apart that share a number; 46 leave the element columns
+blank. Taking every atom record returns a protein with atoms that are not there, which the
+carve then cuts the membrane around, and no later step can tell. The reader keeps the first
+alternate location of each atom and the first model, finds the element from the atom name
+when the columns are blank, and counts residues off the atom names repeating when the residue
+column has overflowed into asterisks or hybrid-36. 244 of the 1,000 also declare a unit cell
+that is not rectangular, which is read as no cell at all rather than as a rectangle of its
+diagonal.
+
 = How long a tiled membrane goes on looking tiled <sec:decay>
 
 The copies are identical when the large system starts, so the configuration carries an
