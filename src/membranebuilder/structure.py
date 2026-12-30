@@ -567,8 +567,13 @@ def make_whole(structure: "Structure") -> "Structure":
     the run cannot start.
 
     Each atom is brought to its nearest periodic image of the first atom of its
-    residue.  That is exact as long as no molecule is longer than half the box,
-    which holds for a lipid in any box worth simulating.
+    residue.  That is exact as long as no molecule is longer than half the box.
+    Below that the rule is ambiguous and it silently picks the wrong image: a
+    32-lipid POPC patch is 32.8 A square, more than half of its lipids reach
+    further than the 16.4 A that leaves, and tiling the result gave a 1.51 A
+    contact where the patch itself has 2.68.  A molecule that was moved and
+    still reaches past half the box is the case that cannot be trusted, so it
+    stops here rather than in a minimization that will not converge.
     """
     if structure.box is None:
         raise ValueError("the structure has no box, so molecules cannot be made whole")
@@ -576,8 +581,23 @@ def make_whole(structure: "Structure") -> "Structure":
     if len(starts) == 0:
         return structure
     reference = structure.coord[starts][structure.residue_index]
-    delta = structure.coord - reference
-    delta -= structure.box * np.round(delta / structure.box)
+    raw = structure.coord - reference
+    delta = raw - structure.box * np.round(raw / structure.box)
+    if np.abs(delta - raw).max() > 1e-9:
+        # Per-residue extent of the reassembled molecule in the plane, in one
+        # pass: reduceat over the residue boundaries rather than a loop, since
+        # a tiled membrane has millions of atoms.
+        high = np.maximum.reduceat(delta[:, :2], starts, axis=0)
+        low = np.minimum.reduceat(delta[:, :2], starts, axis=0)
+        bad = (high - low).max(axis=1) > 0.5 * structure.box[:2].min()
+        if bad.any():
+            raise ValueError(
+                f"{int(bad.sum())} of {structure.n_residues} molecules reach further than "
+                f"half the {structure.box[0]:.1f} by {structure.box[1]:.1f} A box and were "
+                "cut by it, so there is no telling which side of the box each piece belongs "
+                "on. Relax the patch in a box at least twice as wide as a lipid, which is "
+                "about 60 A for a phospholipid, or about a hundred lipids."
+            )
     return Structure(
         coord=reference + delta,
         name=structure.name,

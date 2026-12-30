@@ -658,3 +658,28 @@ one is there is on the page.
 **The lesson for the rest of the work.** The 150-structure sweep passed 150 of 150 and told
 us nothing about any of this, because every check it made was on the membrane and none on
 the protein that was read. A check is only worth what it looks at.
+
+## 30 December 2026: the 32-lipid tiling anomaly, run down
+
+The open question was why tiling the 32-lipid POPC patch gives a closest heavy-atom pair of
+1.51 Å when the patch itself reports 2.68, and why nothing like it happens at 128 lipids or
+above. It is not a tiling defect. It is `make_whole` being used outside the range its own
+docstring gives for it.
+
+A lipid that the periodic box cut in two is put back together by moving each atom to the
+nearest periodic image of the lipid's first atom. That rule tells the two sides of the cut
+apart only while the molecule is shorter than half the box. The 32-lipid patch is 32.8 Å
+square, so half is 16.4 Å, and a POPC molecule reaches up to 28.6 Å. 18 of its 32 lipids are
+over the limit, and `make_whole` moves atoms in them by as much as a full box length onto the
+wrong side. The 128-lipid patch is 64.7 Å square, no molecule reaches half of it, and
+`make_whole` moves nothing at all, which is why the anomaly stops there.
+
+`make_whole` now raises when a molecule it moved still reaches past half the box, which is
+the one case the rule cannot resolve. A molecule that was cut and correctly reassembled comes
+out spanning much less than half, so the test does not fire on the normal case; the two tests
+in `tests/test_pathologies.py` hold both. The real `popc_32.pdb` now stops with "18 of 32
+molecules reach further than half the 32.8 by 32.8 A box".
+
+This gives a second, independent reason for the patch floor already argued from the area per
+lipid, and it lands in the same place: about 60 Å across, about a hundred lipids. It is in
+the supplement and in `data/patches/README.md`.

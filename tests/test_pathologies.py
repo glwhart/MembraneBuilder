@@ -178,3 +178,56 @@ def test_the_carve_removes_whole_lipids_and_never_part_of_one(small_patch, kcsa_
     assert len(sizes_after) == len(sizes_before) - removed
     assert sizes_after.sum() == len(carved)
     assert set(sizes_after.tolist()) <= set(sizes_before.tolist())
+
+
+# -- a patch too narrow for its own lipids -----------------------------------
+
+
+def _chain(xs, box):
+    """One molecule whose atoms sit at the given x, in a box of the given width."""
+    n = len(xs)
+    return Structure(
+        coord=np.column_stack([np.asarray(xs, dtype=float), np.zeros(n), np.zeros(n)]),
+        name=np.asarray([f"C{k}" for k in range(n)], dtype=object),
+        resname=np.asarray(["LIP"] * n, dtype=object),
+        chain=np.asarray(["A"] * n, dtype=object),
+        resid=np.ones(n, dtype=np.int64),
+        icode=np.asarray([""] * n, dtype=object),
+        element=np.asarray(["C"] * n, dtype=object),
+        record=np.asarray(["ATOM"] * n, dtype=object),
+        box=np.array([box, box, 100.0]),
+    )
+
+
+def test_a_molecule_the_box_cut_is_put_back_together():
+    """The case make_whole is for: a lipid in two pieces at opposite edges."""
+    from membranebuilder.structure import make_whole
+
+    whole = make_whole(_chain([19.0, 0.0, 1.0], 20.0))
+    assert np.ptp(whole.coord[:, 0]) == pytest.approx(2.0)
+
+
+def test_a_molecule_longer_than_half_the_box_is_refused():
+    """The 32-lipid POPC patch, and why tiling it gave a 1.51 Å contact.
+
+    Each atom goes to the nearest periodic image of the molecule's first atom,
+    which tells the two sides of a cut apart only while the molecule is
+    shorter than half the box.  A 32-lipid POPC patch is 32.8 Å square and a
+    POPC molecule reaches up to 28.6 Å, so 18 of its 32 lipids come back
+    together wrongly and the tiled membrane has a 1.51 Å contact where the
+    patch itself reports 2.68.  Nothing downstream can see that the atoms are
+    on the wrong side; the minimization just fails.
+    """
+    from membranebuilder.structure import make_whole
+
+    with pytest.raises(ValueError, match="half the"):
+        make_whole(_chain([0.0, 8.0, 16.0], 20.0))
+
+
+def test_a_patch_wide_enough_for_its_lipids_passes_through(small_patch):
+    from membranebuilder.structure import make_whole
+
+    patch, _ = small_patch
+    whole = make_whole(patch)
+    assert len(whole) == len(patch)
+    assert whole.box == pytest.approx(patch.box)

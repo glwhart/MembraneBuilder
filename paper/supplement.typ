@@ -82,6 +82,16 @@ the program and are in the repository.
   it.],
 ) <tab:sizes>
 
+A patch can also be too narrow for the molecules in it, and that sets the same floor as the
+area does. Reassembling a lipid that the periodic box cut in two works by moving each atom to
+the nearest image of the lipid's first atom, and that tells the two sides of the cut apart
+only while the lipid is shorter than half the box. The 32-lipid patch is 32.8 Å square and a
+POPC molecule reaches up to 28.6 Å, so 18 of its 32 lipids come back together wrongly. Tiled,
+that patch reports a closest heavy-atom pair of 1.51 Å where the patch itself reports 2.68,
+and nothing downstream can see why. At 128 lipids the box is 64.7 Å, no lipid reaches half of
+it, and no atom is moved at all. The builder stops on a patch in the first state and says how
+many of its molecules are in it.
+
 = What the alternatives produce
 
 PACKMOL @Martinez:2009 was given the standard leaflet constraints, a 2.0 Å tolerance, and the

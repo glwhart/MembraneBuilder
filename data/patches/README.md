@@ -43,9 +43,16 @@ membrane whose closest heavy-atom pair is the patch's own, to the last digit: 2.
 **Which size to use.** Any of these three POPC patches. The area per lipid stops depending on
 the patch at about a hundred lipids, and the equilibrations cost between twenty minutes and
 two hours, so there is nothing to gain by going smaller. A 32-lipid patch is small enough to
-get the area wrong, 67.3 Å², outside the measured band, and it is not shipped here: tiled, it
-also reports a closest contact of 1.51 Å where the patch reports 2.68, which we have not yet
-run down and which does not happen at 128 lipids or above.
+get the area wrong, 67.3 Å², outside the measured band, and it is not shipped here.
+
+There is a second reason not to go that small, and it sets the same floor. A patch that
+small is 32.8 Å square, and a POPC molecule reaches up to 28.6 Å across. Reassembling a
+molecule that the box cut in two works by moving each atom to the nearest image of the
+molecule's first atom, which only tells the two sides apart while the molecule is shorter
+than half the box. Here 18 of the 32 lipids are longer than that, so some of them come back
+together wrongly, and tiling the result gives a 1.51 Å contact where the patch itself reports
+2.68. The builder now stops on such a patch and says so. At 128 lipids the box is 64.7 Å, no
+molecule reaches half of it, and nothing is moved at all.
 
 **Choosing a patch width.** The copies are identical when the large system starts, so the
 configuration carries an artificial periodicity at the patch's own width. It decays only as
