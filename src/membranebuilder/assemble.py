@@ -99,6 +99,11 @@ def tiles_for_size(patch: Structure, target_x: float, target_y: float) -> tuple[
     """
     if patch.box is None:
         raise ValueError("the patch has no box")
+    if not (target_x > 0.0 and target_y > 0.0):
+        raise ValueError(
+            f"the requested membrane is {target_x:g} by {target_y:g} A. "
+            "Both have to be positive."
+        )
     return (
         max(1, int(np.ceil(target_x / patch.box[0] - 1e-9))),
         max(1, int(np.ceil(target_y / patch.box[1] - 1e-9))),
@@ -197,7 +202,9 @@ def carve(membrane: Structure, protein: Structure, *, cutoff: float = 2.4) -> tu
     """Remove every lipid with a heavy atom within `cutoff` of the protein.
 
     Whole lipids go, never part of one.  The search is periodic in x and y, so
-    a lipid that reaches the protein across the boundary is removed too.
+    a lipid that reaches the protein across the boundary is removed too, and
+    free in z, where the membrane and the protein are being placed and nothing
+    is meant to meet across the boundary yet.
     """
     if membrane.box is None:
         raise ValueError("the membrane has no box")
@@ -210,12 +217,7 @@ def carve(membrane: Structure, protein: Structure, *, cutoff: float = 2.4) -> tu
     wrapped_protein = protein.coord[prot_heavy].copy()
     wrapped_protein[:, :2] = np.mod(wrapped_protein[:, :2], box[:2])
 
-    big_z = max(box[2], wrapped_membrane[:, 2].max(), wrapped_protein[:, 2].max()) + 10.0
-    periodic = np.array([box[0], box[1], big_z])
-    wrapped_membrane[:, 2] = np.mod(wrapped_membrane[:, 2], big_z)
-    wrapped_protein[:, 2] = np.mod(wrapped_protein[:, 2], big_z)
-
-    tree = cKDTree(wrapped_protein, boxsize=periodic)
+    tree = cKDTree(wrapped_protein, boxsize=_PERIODIC_IN_PLANE(box))
     hits = tree.query_ball_point(wrapped_membrane, cutoff)
     touching = np.array([len(h) > 0 for h in hits])
 
@@ -225,6 +227,18 @@ def carve(membrane: Structure, protein: Structure, *, cutoff: float = 2.4) -> tu
     carved = membrane[keep]
     carved.box = box.copy()
     return carved, len(bad_residues)
+
+
+def _PERIODIC_IN_PLANE(box: np.ndarray) -> np.ndarray:
+    """Box for a neighbor search that wraps in x and y and not in z.
+
+    A zero entry tells cKDTree that the dimension is not periodic.  Giving it
+    the box height instead would be wrong while a system is being built: the
+    protein is put at a height the user names, and one named outside the
+    protein leaves it hundreds of angstroms from the bilayer, where a search
+    that wraps in z reports it as touching and carves a hole for it.
+    """
+    return np.array([box[0], box[1], 0.0])
 
 
 def closest_approach(membrane: Structure, protein: Structure) -> float:
@@ -239,11 +253,7 @@ def closest_approach(membrane: Structure, protein: Structure) -> float:
         return float(tree.query(a)[0].min())
     a[:, :2] = np.mod(a[:, :2], box[:2])
     b[:, :2] = np.mod(b[:, :2], box[:2])
-    big_z = max(box[2], a[:, 2].max(), b[:, 2].max()) + 10.0
-    periodic = np.array([box[0], box[1], big_z])
-    a[:, 2] = np.mod(a[:, 2], big_z)
-    b[:, 2] = np.mod(b[:, 2], big_z)
-    tree = cKDTree(b, boxsize=periodic)
+    tree = cKDTree(b, boxsize=_PERIODIC_IN_PLANE(box))
     return float(tree.query(a)[0].min())
 
 
@@ -331,6 +341,17 @@ def build_parts(
             protein = protein.translated(np.array([0.0, 0.0, lift]))
             membrane = membrane.translated(np.array([0.0, 0.0, lift]))
         membrane = membrane.with_box(box)
+        # The carve is periodic in x and y, so a protein wider than the box
+        # reaches around and cuts a second hole on the far side, and the
+        # protein overlaps its own image in the run that follows.  There is no
+        # membrane left to speak of either way.
+        span = np.ptp(protein.coord[protein.heavy], axis=0)[:2]
+        if span[0] > box[0] or span[1] > box[1]:
+            raise ValueError(
+                f"the protein spans {span[0]:.0f} by {span[1]:.0f} A and the membrane is "
+                f"{box[0]:.0f} by {box[1]:.0f} A, so the protein would touch its own "
+                "periodic image. Ask for a larger --size."
+            )
         membrane, removed = carve(membrane, protein, cutoff=protein_cutoff)
         approach = closest_approach(membrane, protein)
         inside = inside_bilayer(membrane, protein)

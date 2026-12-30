@@ -16,7 +16,8 @@ built from that patch inherits the result.
 
 from .analyze import MembraneReport, describe, handedness
 from .compress import shrink, stages
-from .assemble import SystemReport, build_system, carve, tile, tiles_for_size
+from .assemble import (SystemReport, build_system, carve, midplane_of, phosphate_planes,
+                       tile, tiles_for_size)
 from .lipid import LipidTemplate, load_lipid
 from .patch import PatchReport, build_patch, min_heavy_distance
 from .relax import prepare_relaxation
@@ -36,8 +37,10 @@ __all__ = [
     "describe",
     "handedness",
     "load_lipid",
+    "midplane_of",
     "make_whole",
     "min_heavy_distance",
+    "phosphate_planes",
     "prepare_relaxation",
     "read",
     "read_gro",
