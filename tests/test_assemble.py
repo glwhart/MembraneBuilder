@@ -3,7 +3,13 @@
 import numpy as np
 
 from membranebuilder import build_system, min_heavy_distance, read_pdb, tile, tiles_for_size
-from membranebuilder.assemble import carve, center_protein, closest_approach
+from membranebuilder.assemble import (
+    carve,
+    center_protein,
+    closest_approach,
+    midplane_of,
+    phosphate_planes,
+)
 from membranebuilder.patch import DEFAULT_CLASH
 
 
@@ -34,7 +40,7 @@ def test_tiles_round_up_and_the_size_is_reported(small_patch):
 def test_carving_removes_whole_lipids_and_clears_the_protein(small_patch, kcsa_path):
     patch, _ = small_patch
     membrane = tile(patch, 3, 3)
-    protein = center_protein(read_pdb(kcsa_path), membrane.box)
+    protein = center_protein(read_pdb(kcsa_path), membrane.box, midplane_of(membrane))
     carved, removed = carve(membrane, protein, cutoff=2.4)
 
     assert removed > 0
@@ -75,10 +81,53 @@ def test_membrane_only_builds(small_patch):
 def test_the_protein_is_centered_in_the_plane(small_patch, kcsa_path):
     patch, _ = small_patch
     membrane = tile(patch, 3, 3)
-    protein = center_protein(read_pdb(kcsa_path), membrane.box, z_shift=5.0)
+    midplane = midplane_of(membrane)
+    protein = center_protein(read_pdb(kcsa_path), membrane.box, midplane, z_shift=5.0)
     heavy = protein.coord[protein.heavy]
     assert np.allclose(heavy[:, :2].mean(axis=0), membrane.box[:2] / 2.0, atol=1e-6)
-    assert np.isclose(heavy[:, 2].mean(), membrane.box[2] / 2.0 + 5.0, atol=1e-6)
+    assert np.isclose(heavy[:, 2].mean(), midplane + 5.0, atol=1e-6)
+
+
+def test_the_midplane_is_the_lipids_own_and_not_the_box(small_patch, kcsa_path):
+    """The defect that put the membrane attack complex 100 A off.
+
+    center_protein used to aim at half the box height and call that the
+    bilayer midplane.  The box is made taller afterward to hold the protein,
+    so the two part company, and the taller the protein the further apart
+    they go.  Here the box is stretched to three times the membrane's own
+    height; the protein has to follow the lipids, not the box.
+    """
+    patch, _ = small_patch
+    membrane = tile(patch, 3, 3)
+    midplane = midplane_of(membrane)
+    lower, upper = phosphate_planes(membrane)
+    assert lower < midplane < upper
+
+    tall = membrane.box.copy()
+    tall[2] = 3.0 * membrane.box[2]
+    protein = center_protein(read_pdb(kcsa_path), tall, midplane)
+    assert np.isclose(protein.coord[protein.heavy][:, 2].mean(), midplane, atol=1e-6)
+    assert not np.isclose(midplane, 0.5 * tall[2], atol=1.0), (
+        "the stretched box must not happen to agree with the midplane, "
+        "or this test proves nothing"
+    )
+
+
+def test_membrane_at_names_a_height_in_the_proteins_own_file(small_patch, kcsa_path):
+    """--membrane-at 0 is what a structure from the OPM database needs.
+
+    OPM publishes coordinates with the bilayer midplane at z = 0, so the
+    atom at z = 0 in the file is the one that belongs at the midplane here,
+    whatever the protein's center of mass happens to be.
+    """
+    patch, _ = small_patch
+    membrane = tile(patch, 3, 3)
+    midplane = midplane_of(membrane)
+    protein = read_pdb(kcsa_path)
+    shifted = center_protein(protein, membrane.box, midplane, membrane_at=0.0)
+
+    moved = shifted.coord[:, 2] - protein.coord[:, 2]
+    assert np.allclose(moved, midplane, atol=1e-6), "z = 0 in the file lands at the midplane"
 
 
 def test_tiling_reproduces_every_contact_exactly(small_patch):

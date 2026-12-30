@@ -588,3 +588,29 @@ measured from the phosphate planes of the tiled membrane, the protein is placed
 against that, and the two are lifted together so the water above and below is
 equal. A new `--membrane-at Z` names the height in the protein's own file that
 belongs at the midplane, which for anything out of OPM is zero.
+
+## 30 December 2026: run the tests on the cluster, because this Mac cannot
+
+Changing `center_protein` to take the measured midplane broke its three
+callers, two tests and `figures/make_data.py`, and the break went out in a
+push because there is no pytest on the Mac the work is done on and the build
+was being used as the only check. A build exercises one path; it says nothing
+about the rest of the suite.
+
+There is pytest in the cluster venv now, and the whole repository goes over
+with rsync:
+
+```
+rsync -a --delete --exclude .git --exclude __pycache__ --exclude paper \
+      ./ ssh.rc.byu.edu:membranebuilder/mbtest/
+ssh ssh.rc.byu.edu 'cd ~/membranebuilder/mbtest && \
+    PYTHONPATH=src ~/membranebuilder/memgen/venv/bin/python -m pytest -q'
+```
+
+47 tests, 25 seconds. Run it before every push.
+
+Two tests came out of the defect itself. One stretches the box to three times
+the membrane's height and insists the protein still lands on the lipids, which
+is the case that put the membrane attack complex a hundred angstroms off. The
+other checks that `--membrane-at 0` sends z = 0 in the protein's own file to
+the midplane, which is what a structure from OPM needs.

@@ -24,7 +24,7 @@ from membranebuilder import structure as sm
 from membranebuilder.lipid import load_lipid
 from membranebuilder.patch import build_patch
 from membranebuilder.assemble import (
-    carve, center_protein, closest_approach, drop_solvent, tile,
+    carve, center_protein, closest_approach, drop_solvent, midplane_of, tile,
 )
 from membranebuilder.structure import make_whole
 
@@ -108,7 +108,7 @@ def bounding_rectangle(protein, mid, lipid_height, tolerance=10.0):
 def hole(relaxed, protein_path="tests/data/1bl8.pdb", window=112.0, cutoff=2.4):
     """The two holes, cut in the same membrane with the same protein."""
     membrane = tile(make_whole(drop_solvent(relaxed)), 2, 2)
-    protein = center_protein(sm.read(protein_path), membrane.box)
+    protein = center_protein(sm.read(protein_path), membrane.box, midplane_of(membrane))
     residue = membrane.residue_index
     lipid_height = float(np.median(
         [np.ptp(membrane.coord[residue == r][:, 2]) for r in np.unique(residue)[:50]]
