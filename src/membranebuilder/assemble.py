@@ -33,9 +33,10 @@ class SystemReport:
     n_atoms: int
     closest_lipid_to_protein: float
     min_lipid_distance: float
+    n_protein_in_bilayer: int = -1
 
     def __str__(self) -> str:
-        return (
+        line = (
             f"system {self.box[0]:.1f} x {self.box[1]:.1f} x {self.box[2]:.1f} A from "
             f"{self.tiles[0]} x {self.tiles[1]} copies of the patch, "
             f"{self.n_lipids} lipids ({self.n_lipids_removed} removed for the protein), "
@@ -43,6 +44,10 @@ class SystemReport:
             f"{self.closest_lipid_to_protein:.2f} A, closest pair of lipid heavy atoms "
             f"{self.min_lipid_distance:.2f} A"
         )
+        if self.n_protein_in_bilayer == 0:
+            line += ("\n  the protein has no atoms between the phosphate planes, so it "
+                     "rests against the bilayer rather than crossing it")
+        return line
 
 
 def tile(patch: Structure, nx: int, ny: int) -> Structure:
@@ -100,19 +105,92 @@ def tiles_for_size(patch: Structure, target_x: float, target_y: float) -> tuple[
     )
 
 
-def center_protein(protein: Structure, box: np.ndarray, *, z_shift: float = 0.0) -> Structure:
-    """Put the protein in the middle of the box in x and y.
+def phosphate_planes(membrane: Structure) -> tuple[float, float]:
+    """The z of the two phosphate planes, lower first.
 
-    In z the protein's heavy-atom center is placed at the midplane of the
-    bilayer, which is the middle of the box, and then moved by `z_shift`.  No
-    rotation is applied: a membrane protein comes from a structure that is
-    already oriented along the membrane normal, and guessing a new orientation
-    here would be worse than letting the user give one.
+    The phosphorus atoms mark the leaflets.  A patch built from lipids that
+    have none falls back to the heavy atoms, which puts the planes at the
+    outside of the bilayer rather than at its headgroups.
+    """
+    z = membrane.coord[membrane.element == "P"][:, 2]
+    if len(z) < 2:
+        z = membrane.coord[membrane.heavy][:, 2]
+        return float(z.min()), float(z.max())
+    middle = z.mean()
+    lower, upper = z[z < middle], z[z >= middle]
+    if len(lower) == 0 or len(upper) == 0:
+        return float(middle), float(middle)
+    return float(lower.mean()), float(upper.mean())
+
+
+def midplane_of(membrane: Structure) -> float:
+    """The z halfway between the two phosphate planes."""
+    lower, upper = phosphate_planes(membrane)
+    return 0.5 * (lower + upper)
+
+
+def center_protein(
+    protein: Structure,
+    box: np.ndarray,
+    midplane: float,
+    *,
+    z_shift: float = 0.0,
+    membrane_at: float | None = None,
+) -> Structure:
+    """Put the protein in the middle of the box in x and y, and on the bilayer.
+
+    In z, `membrane_at` names the height in the protein's own file that belongs
+    at the midplane of the bilayer, which is what a structure from the OPM
+    database gives as zero.  Without it the protein's heavy-atom center goes to
+    the midplane and `z_shift` moves it from there.  The midplane is measured
+    from the lipids, not taken to be the middle of the box: the box is made
+    taller to hold the protein, and that would move the target away from the
+    membrane.  No rotation is applied: a membrane protein comes from a
+    structure that is already oriented along the membrane normal, and guessing
+    a new orientation here would be worse than letting the user give one.
     """
     heavy = protein.heavy
     center = protein.coord[heavy].mean(axis=0)
-    target = np.array([0.5 * box[0], 0.5 * box[1], 0.5 * box[2] + z_shift])
-    return protein.translated(target - center)
+    here = center[2] if membrane_at is None else membrane_at
+    target = np.array([0.5 * box[0], 0.5 * box[1], midplane + z_shift])
+    return protein.translated(target - np.array([center[0], center[1], here]))
+
+
+def inside_bilayer(membrane: Structure, protein: Structure) -> int:
+    """How many of the protein's heavy atoms lie between the phosphate planes."""
+    lower, upper = phosphate_planes(membrane)
+    z = protein.coord[protein.heavy][:, 2]
+    return int(((z > lower) & (z < upper)).sum())
+
+
+#: Beyond this, in angstroms, a protein is not touching the membrane at all.
+TOUCHING = 10.0
+
+
+def check_placement(removed: int, approach: float, inside: int) -> None:
+    """Stop a build whose protein and membrane are not where they should be.
+
+    Three cases, and only one of them is allowed through.  A protein with
+    atoms between the phosphate planes that displaced no lipid means the carve
+    did not run, which is a fault here rather than in what the user asked for.
+    A protein that touches nothing has been put somewhere else entirely, and
+    the system would be a bilayer and a protein floating apart in the same
+    box.  A protein that reaches the headgroups without crossing them is a
+    peripheral or monotopic protein, which is a real thing to build, so that
+    one goes through and the report says what it is.
+    """
+    if inside > 0 and removed == 0:
+        raise ValueError(
+            f"{inside} protein atoms are between the phosphate planes but no lipid "
+            "was removed for them. The membrane and the protein overlap."
+        )
+    if inside == 0 and approach > TOUCHING:
+        raise ValueError(
+            f"the protein comes no closer to the membrane than {approach:.1f} A, so it "
+            "is not in it and not on it. Give --membrane-at the height in the protein's "
+            "own file that belongs at the bilayer midplane, which is 0 for a structure "
+            "from the OPM database, or move it with --protein-z."
+        )
 
 
 def carve(membrane: Structure, protein: Structure, *, cutoff: float = 2.4) -> tuple[Structure, int]:
@@ -198,6 +276,7 @@ def build_parts(
     protein_z_shift: float = 0.0,
     protein_cutoff: float = 2.4,
     water_thickness: float | None = None,
+    membrane_at: float | None = None,
     keep_solvent: bool = False,
 ) -> tuple[Structure | None, Structure, np.ndarray, SystemReport]:
     """Tile and carve, keeping the protein and the membrane apart.
@@ -230,16 +309,34 @@ def build_parts(
             element=protein.element,
             record=protein.record,
         )
+        protein = center_protein(
+            protein,
+            box,
+            midplane_of(membrane),
+            z_shift=protein_z_shift,
+            membrane_at=membrane_at,
+        )
         # The box has to be tall enough to hold the protein with water above
-        # and below it.
+        # and below it.  The protein sits on the bilayer, not in the middle of
+        # the box, so growing the box is not enough on its own: both are moved
+        # together until the lower of them clears the bottom by the same water
+        # thickness that is left at the top.
         if water_thickness is not None:
-            height = np.ptp(protein.coord[protein.heavy][:, 2])
-            box[2] = max(box[2], height + 2.0 * water_thickness)
-        protein = center_protein(protein, box, z_shift=protein_z_shift)
+            low = min(protein.coord[protein.heavy][:, 2].min(),
+                      membrane.coord[membrane.heavy][:, 2].min())
+            high = max(protein.coord[protein.heavy][:, 2].max(),
+                       membrane.coord[membrane.heavy][:, 2].max())
+            box[2] = max(box[2], (high - low) + 2.0 * water_thickness)
+            lift = water_thickness - low
+            protein = protein.translated(np.array([0.0, 0.0, lift]))
+            membrane = membrane.translated(np.array([0.0, 0.0, lift]))
         membrane = membrane.with_box(box)
         membrane, removed = carve(membrane, protein, cutoff=protein_cutoff)
         approach = closest_approach(membrane, protein)
+        inside = inside_bilayer(membrane, protein)
+        check_placement(removed, approach, inside)
     else:
+        inside = -1
         removed = 0
         approach = float("inf")
         membrane = membrane.with_box(box)
@@ -260,6 +357,7 @@ def build_parts(
         n_atoms=n_atoms,
         closest_lipid_to_protein=approach,
         min_lipid_distance=min_heavy_distance(membrane, clash_ceiling=4.0),
+        n_protein_in_bilayer=inside,
     )
     return protein, membrane, box, report
 

@@ -548,3 +548,43 @@ The text now says what the figure cannot: that PACKMOL leaves overlaps, that
 grid placement constricts each lipid in the plane, and that its molecules come
 out distorted. Eight words, not the twenty-five hoped for; that paragraph was
 already lean.
+
+## 29 December 2026: four more systems from the literature, and the two bugs they found
+
+Gus asked for builds on published systems at the same scale, as tests in the
+wild. Structures come from the OPM database, which publishes membrane-oriented
+coordinates, so the bilayer plane is given rather than inferred the way we had
+to infer it for the Legionella OMC. All five use the same 5:3:2 POPE:POPC:POPG
+patch, so what varies is the protein and not the lipid.
+
+| system | PDB | protein atoms | membrane | lipids kept | removed | closest lipid to protein | closest lipid pair |
+|---|---|---|---|---|---|---|---|
+| GspD secretin, type II secretion | 5WQ7 | 62,602 | 220 A | 1,005 | 615 | 2.48 A | 2.53 A |
+| R388 type IV secretion core complex | 6GYB | 71,016 | 294 A | 2,007 | 873 | 2.43 A | 2.53 A |
+| membrane attack complex | 6H03 | 114,344 | 367 A | 3,584 | 916 | 2.42 A | 2.53 A |
+| gasdermin-D pore | 6VFE | 74,964 | 367 A | 2,947 | 1,553 | 2.41 A | 2.53 A |
+| Legionella Dot/Icm OMC | Dutka 2023 | 424,975 | 514 A | 6,884 | 968 | 2.40 A | 2.53 A |
+
+The closest pair of lipid heavy atoms is 2.53 A in every one of them, which is
+the patch's own value, so tiling introduces no contact in any of the five. Each
+build takes between six and forty-five seconds.
+
+**Two real bugs, neither of which the Legionella case could have found.**
+
+*Residue numbers over 9,999.* The PDB residue column holds four digits, and a
+depositor who overflows it writes `****`. Both of the two largest entries do.
+`read_pdb` called `int()` on that and stopped. It now rebuilds the numbering,
+starting a new residue when an atom name repeats, since names are unique within
+a residue. This is the same class of problem as the atom-serial cap that made us
+read by extension rather than as PDB, and it is worth one sentence in the note.
+
+*The protein was placed at the middle of the box, not on the bilayer.*
+`center_protein` put the protein's heavy-atom center at `0.5 * box[2]`, with a
+docstring saying that this is the midplane of the bilayer. It is not, because
+the box is then made taller to hold the protein and the bilayer stays where the
+patch left it. With a tall protein the two could be a hundred angstroms apart,
+and the build then quietly removed no lipids at all. The midplane is now
+measured from the phosphate planes of the tiled membrane, the protein is placed
+against that, and the two are lifted together so the water above and below is
+equal. A new `--membrane-at Z` names the height in the protein's own file that
+belongs at the midplane, which for anything out of OPM is zero.

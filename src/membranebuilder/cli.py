@@ -67,6 +67,7 @@ def cmd_build(args) -> int:
         size_y=args.size,
         protein_path=args.protein,
         protein_z_shift=args.protein_z,
+        membrane_at=args.membrane_at,
         protein_cutoff=args.protein_cutoff,
         water_thickness=args.water,
         keep_solvent=args.keep_solvent,
@@ -211,6 +212,9 @@ def main(argv=None) -> int:
     b.add_argument("--size", type=float, required=True, help="requested size in x and y, angstroms")
     b.add_argument("--protein", help="a protein to put in the membrane, PDB or GRO")
     b.add_argument("--protein-z", type=float, default=0.0, help="move the protein along z, angstroms")
+    b.add_argument("--membrane-at", type=float, default=None, metavar="Z",
+                   help="the height in the protein's own file that belongs at the bilayer "
+                        "midplane; a structure from the OPM database gives this as 0")
     b.add_argument("--protein-cutoff", type=float, default=2.4, help="remove lipids closer than this to the protein")
     b.add_argument("--water", type=float, default=20.0, help="water left above and below the protein")
     b.add_argument("--keep-solvent", action="store_true",
