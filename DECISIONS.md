@@ -752,3 +752,28 @@ build is 22.4 s.
 Two sweeps that agree entry for entry, on patches with different compositions, different
 closest pairs and different routes to the leaflet planes, say the result is a property of the
 method and not of the patch. Both result files are shipped in `validation/`.
+
+## 31 December 2026: version 1.0.0, and the rewrite becomes the repository
+
+The note was ready to submit, and submitting it means pointing a reader at
+`github.com/glwhart/MembraneBuilder`. The default branch there was still the
+original program. Anyone following the link would have arrived at the code the
+rewrite replaced, the one that mirrors the lower leaflet and writes coordinates
+that cannot be read past 9,999 lipids, with a half-written JOSS submission
+beside it.
+
+So `main` now holds the rewrite's content, as commit `ebeae5c`. It is a merge
+with two parents, the old `main` and the rewrite, so the whole of the original
+history is still reachable and no commit was deleted or rewritten. The `rewrite`
+branch still exists and points at the same tree.
+
+The version string had been `0.1.0` since the first commit of the rewrite. The
+release that accompanies the note is the first one anyone outside is asked to
+install, so it is `1.0.0`, in `pyproject.toml` and in
+`src/membranebuilder/__init__.py`. It is tagged `v1.0.0` and released on GitHub
+at https://github.com/glwhart/MembraneBuilder/releases/tag/v1.0.0, and the test
+suite passed on Python 3.10 through 3.13 on that commit.
+
+The archive DOI the cover letter still carries as `TODO-DOI` is the one piece
+left. Zenodo mints it from a GitHub release once the repository is linked to a
+Zenodo account, which only the account holder can do.
