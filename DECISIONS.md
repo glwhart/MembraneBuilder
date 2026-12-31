@@ -777,3 +777,20 @@ suite passed on Python 3.10 through 3.13 on that commit.
 The archive DOI the cover letter still carries as `TODO-DOI` is the one piece
 left. Zenodo mints it from a GitHub release once the repository is linked to a
 Zenodo account, which only the account holder can do.
+
+## 31 December 2026: the Zenodo archive, as a draft with a reserved DOI
+
+The same arrangement as the last two submissions. Zenodo record 25841682 is a
+draft, not published. Its DOI, 10.5281/zenodo.25841682, is reserved, so the note
+and the cover letter can cite it now, and it resolves when the record publishes
+at acceptance. The record holds the v1.0.0 source archive, 31,553,809 bytes,
+taken from the GitHub tag.
+
+A reviewer who wants the archived copy rather than the repository can use a
+preview link. That link is deliberately not in the repository, which is public;
+it sits in `paper/.zenodo-preview-link`, which `.gitignore` excludes. It is also
+less needed here than it was for the other two papers, since the code is already
+public at the tagged release.
+
+The script that made the draft is `~/mb_zenodo.py` on the cluster, which reads
+the token from `~/.zenodo_token` there. It has no publish command, on purpose.

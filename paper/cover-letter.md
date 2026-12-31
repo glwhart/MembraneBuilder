@@ -1,7 +1,12 @@
 # Cover letter
 
-One thing in it is not settled and is marked `TODO-DOI`: the archive DOI, which is minted when
-the release is cut.
+Nothing in it is unsettled except Cayson's word on the line that says both authors have
+approved the submission.
+
+The Zenodo record is a draft with a reserved DOI, as we did for the last two submissions. It
+publishes at acceptance. Reviewers who want the archived copy rather than the repository can
+use the preview link, which is not in this file because the repository is public; it is in
+`paper/.zenodo-preview-link` on the working copy.
 
 The preprint DOI was checked against doi.org and resolves. The letter says plainly that the
 preprint describes a different method, since the title and the method both changed in the
@@ -42,8 +47,11 @@ the protein is not in the membrane. We ship the structure list, the scripts and 
 with the software, so a reader can repeat the sweep rather than take the number on trust.
 
 The software is available at github.com/glwhart/MembraneBuilder under the MIT license. It is
-written in Python with NumPy and SciPy, and its tests run on Python 3.10 through 3.13. A tagged
-release is archived at TODO-DOI and will remain available.
+written in Python with NumPy and SciPy, and its tests run on Python 3.10 through 3.13. Release
+v1.0.0, the version this note describes, is tagged there and archived on Zenodo under doi
+10.5281/zenodo.25841682, which we publish on acceptance so that the archived copy is the
+accepted one. The code itself is public now at the tagged release, so a reviewer need not wait
+for the archive.
 
 An earlier version of this work is posted on bioRxiv as "MembraneBuilder: High-speed membrane
 construction for large molecular dynamics simulations" (doi 10.1101/2025.11.20.689436). The

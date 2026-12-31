@@ -44,7 +44,8 @@ clashes to fix and no join to relax.
 
 *Availability and implementation:* Source, tests and documentation at
 #link("https://github.com/glwhart/MembraneBuilder")[github.com/glwhart/MembraneBuilder],
-under the MIT license. Written in Python with NumPy and SciPy. The equilibration and
+under the MIT license, and archived at #link("https://doi.org/10.5281/zenodo.25841682")[doi:10.5281/zenodo.25841682].
+Written in Python with NumPy and SciPy. The equilibration and
 production runs it writes are GROMACS inputs.
 
 *Contact:* gus.hart\@byu.edu
