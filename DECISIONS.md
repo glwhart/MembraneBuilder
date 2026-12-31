@@ -701,3 +701,36 @@ for the wrong reason.
 Three numbers in the supplement moved with the rerun and are corrected there: the smallest
 hole is 1 lipid rather than 2, the largest approach 4.58 Å rather than 4.47, and the slowest
 build 18.5 s rather than 19.0.
+
+## 31 December 2026: the sweep reported by what the program is for
+
+Two changes to how the thousand-structure sweep is reported, neither of them a change to the
+sweep.
+
+**The holes are not there when the lipids are placed.** The Summary said that spacing lipids
+out to avoid overlaps "leaves holes in the bilayer." Gus: spacing them does not cause holes
+immediately, the holes emerge after equilibration. It now says the spacing leaves the bilayer
+below its natural density, where holes open as it equilibrates. The cover letter said the same
+thing and is corrected with it.
+
+**983 of 983, not 987 of 1,000.** The note reported 987 clean builds out of 1,000 and then
+explained the 13 that stopped, which reads as a 1.3% failure rate with a caveat attached. It
+is not one. This program builds a flat bilayer, and an OPM entry says whether its own
+reference membrane is flat in its dummy beads: two distinct heights for a flat membrane,
+hundreds for a curved one. That test is a property of the entry and has nothing to do with
+whether our build succeeded, so it can be applied first.
+
+Cross-tabulated over all 1,000 (`~/flatcheck.py`):
+
+| | built clean | stopped |
+|---|---|---|
+| flat reference membrane (983) | 983 | 0 |
+| curved reference membrane (17) | 4 | 13 |
+
+Every flat entry built, with no exceptions. Four of the curved ones built as well, which is a
+bonus and not a claim we make. So the note now states the scope first and reports 983 of 983,
+with the 17 curved entries named as outside what the program builds and the guard catching 13
+of them. The numbers reconcile exactly with the earlier reporting: 987 = 983 + 4.
+
+The supplement carries the same framing, and @tab:sweep still ranges over the 987 that
+finished, since that is the set the three measurements were taken on.

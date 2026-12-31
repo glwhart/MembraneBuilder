@@ -33,8 +33,8 @@
 Simulations of these machines that include the membrane require a bilayer of tens of thousands
 of lipids. Established membrane builders either refuse a system that size or produce a
 structure that will not run. Packing the lipids to the density of a real membrane leaves
-overlapping atoms that crash the first step, and spacing them out to avoid that leaves holes in
-the bilayer.
+overlapping atoms that crash the first step, and spacing them out to avoid that leaves the
+bilayer below its natural density, where holes open as it equilibrates.
 MembraneBuilder equilibrates one small patch and repeats it periodically over the simulation
 cell. The patch is surrounded by its own periodic images, so at the edges the copies meet
 exactly, and the area per lipid is the one a constant-pressure run settled on.
@@ -213,13 +213,15 @@ already had them, and the second is the cutoff the carving used.
 we chose. We measured the same three on 1,000 we did not: entries drawn at random from the
 Orientations of Proteins in Membranes database @Lomize:2012, each with a membrane sized to
 its own footprint, tiled from a patch of POPE, POPC and POPG in a five to three to two ratio.
-Of the 1,000, 987 finished with the closest pair of lipid heavy atoms no closer than the
-patch's own, no lipid within the carving cutoff of the protein, and the atom count in the
-file equal to the one reported. The remaining 13 stopped and said that the protein is not in
-the membrane and not on it. Every one of them is an entry whose reference membrane is curved
-rather than flat, so the midplane the database puts at zero for a flat entry is as much as
-600 Å away. Each of the 13 builds and meets the same three measurements when it is given the
-mean height of its own curved surface instead.
+The program builds a flat bilayer, and each entry says whether its own reference membrane is
+flat in the dummy beads that mark the leaflet boundaries, two heights for a flat membrane and
+hundreds for a curved one. Of the 1,000, 983 are flat, and all 983 finished with the closest
+pair of lipid heavy atoms no closer than the patch's own, no lipid within the carving cutoff
+of the protein, and the atom count in the file equal to the one reported. The other 17 are
+curved, their surface as much as 600 Å from the zero the database uses for a flat entry. Four
+of those built as well. The other 13 stopped and said that the protein is not in the membrane
+and not on it, and each of them builds and meets the same three measurements when it is given
+the mean height of its own curved surface.
 
 Reading the files took more care than building the membranes. Of the 1,000, 163 model part of
 a side chain in two positions and carry both, and three hold an ensemble of as many as 32

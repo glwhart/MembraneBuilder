@@ -23,7 +23,7 @@ thousands of lipids. On this size problem the established membrane builders are 
 CHARMM-GUI will not take a system over three million atoms. The programs that pack with PACKMOL
 will place lipids at that scale, but packing them to the density of a real bilayer leaves
 overlapping atoms that crash energy minimization, and spacing them out to avoid the overlaps
-opens holes in the membrane.
+leaves the bilayer below its natural density, where holes open as it equilibrates.
 
 MembraneBuilder equilibrates one small patch at constant pressure and then repeats it
 periodically over the simulation cell. The patch spent its equilibration surrounded by its own
@@ -33,12 +33,13 @@ composition, an hour or two on one GPU. After that a membrane of more than ten m
 laid down in under two seconds, ready to run.
 
 We tested the program on 1,000 structures drawn at random from the Orientations of Proteins in
-Membranes database, each with a membrane sized to its own footprint. Of those, 987 built with
-no contact closer than the equilibrated patch's own. The thirteen that stopped are entries
-whose reference membrane is curved rather than flat, and the program reports that the protein
-is not in the membrane; given the height of its own curved surface, each of the thirteen
-builds. We ship the structure list, the scripts and the results with the software, so a reader
-can repeat the sweep rather than take the number on trust.
+Membranes database, each with a membrane sized to its own footprint. The program builds flat
+bilayers, and 983 of the 1,000 entries have a flat reference membrane. All 983 built with no
+contact closer than the equilibrated patch's own, no lipid inside the carving cutoff, and the
+atom count in the file equal to the count reported. The other 17 are modeled in curved
+membranes, which is not what the program builds, and it stops on 13 of them and reports that
+the protein is not in the membrane. We ship the structure list, the scripts and the results
+with the software, so a reader can repeat the sweep rather than take the number on trust.
 
 The software is available at github.com/glwhart/MembraneBuilder under the MIT license. It is
 written in Python with NumPy and SciPy, and its tests run on Python 3.10 through 3.13. A tagged

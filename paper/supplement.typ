@@ -239,8 +239,12 @@ other half of the comparison, a double-precision GROMACS, because the cluster ha
 Everything else here is measured on proteins we chose. This section is the same measurements
 on 1,000 we did not: entries drawn at random from the 8,915 primary structures of the
 Orientations of Proteins in Membranes database @Lomize:2012, each one supplied already
-oriented along the membrane normal with its bilayer midplane at zero. The list of 1,000 and
-the script that builds them are in `validation/` in the repository. The dummy beads that
+oriented along the membrane normal with its bilayer midplane at zero. That holds for an entry
+whose reference membrane is flat. The database also holds entries modeled in a curved
+membrane, where the dummy beads that mark the leaflets take hundreds of distinct heights
+rather than two and the surface sits far from zero. This program builds a flat bilayer, so a
+curved entry is outside what it is for, and 17 of the 1,000 are curved by that test. The list
+of 1,000 and the script that builds them are in `validation/` in the repository. The dummy beads that
 mark the leaflets were stripped, the membrane was sized to the protein's own footprint plus
 40 Å up to a cap of 420 Å, and the patch was a 73.5 Å square of POPE, POPC and POPG in a five
 to three to two ratio, equilibrated under the settings above. The whole set was built in 55 min, one after another, a median of 2.7 s each
@@ -269,10 +273,10 @@ without failing.
   closest approach never falls below the 2.4 Å the carve was told to clear.],
 ) <tab:sweep>
 
-The other 13 stopped rather than finishing, each with the message that the protein is not in
-the membrane and not on it. All 13 are entries whose reference membrane is curved: the dummy
-beads take hundreds of distinct heights instead of the two a flat bilayer has, and the surface
-sits between 26 and 600 Å from zero. Six of them bend a membrane themselves: the
+Every one of the 983 flat entries finished and met all three. The 17 curved ones split: four
+finished as well, and 13 stopped, each with the message that the protein is not in the
+membrane and not on it. The surface of a curved entry sits between 26 and 600 Å from zero.
+Six of them bend a membrane themselves: the
 BAR domains of Bin1/amphiphysin and of PACSIN 1, 2 and 3, and the mechanosensitive channel
 MscS in both its open and its closed form. The rest are large respiratory and photosynthetic
 assemblies modeled in curved membranes. A flat bilayer is the wrong reference for any of them,
