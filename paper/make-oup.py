@@ -86,7 +86,7 @@ def main():
     # The same artwork as a vector PDF, spanning both columns.
     body = body.replace(r"\begin{figure}", r"\begin{figure*}[t]").replace(r"\end{figure}", r"\end{figure*}")
     body = re.sub(r"\\includesvg\[[^]]*\]\{/figures/main\.svg\}",
-                  r"\\includegraphics[width=\\linewidth]{main.pdf}", body)
+                  r"\\includegraphics[width=0.92\\linewidth]{main.pdf}", body)
 
     doc = PREAMBLE % (args.size, abstract) + body + back + \
         "\n\\bibliographystyle{oup-abbrvnat}\n\\bibliography{paper}\n\\end{document}\n"

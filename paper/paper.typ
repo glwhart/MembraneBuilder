@@ -286,6 +286,10 @@ undergraduate student participation in this research. We thank Samuel Bills
 and Brenden Stark for the Type IV secretion system simulations that the builder was written
 for, and Dennis Della Corte and Grant J. Jensen for discussions.
 
+*Generative AI disclosure.* Claude (Anthropic) was used to draft and revise text and, under
+the direction of the authors, to write and test the code. The authors supervised the validation
+and take full responsibility for the content.
+
 *Funding.* This research was funded in part by the Chan Zuckerberg Initiative (CZI).
 
 *Conflict of interest.* None declared.
