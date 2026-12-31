@@ -42,7 +42,7 @@ line.
 **t4ss.png** — the machine the builder was written for, the _Legionella
 pneumophila_ Dot/Icm type IV secretion system spanning both bacterial
 membranes. It is the right half of `figures/memb_system_new.png` in the Dot/Icm
-manuscript (`T4SS/icmx-paper`), cropped to its content and reduced to 1100 px
+manuscript (`T4SS/icmx`), cropped to its content and reduced to 1100 px
 wide. The letter B stamped on that half was painted out; nothing else in it was
 altered. There is no scale bar, because the camera of the rendering was not
 recorded with it and the pixel-to-nanometre scale cannot be recovered. The size
