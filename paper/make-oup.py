@@ -17,11 +17,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "oup"
 
-ABSTRACT = r"""\textbf{Summary:} Cryo-electron tomography now resolves machines that span both membranes of a Gram-negative cell, and simulating one calls for a bilayer of tens of thousands of lipids. Established builders either refuse a system that size or reach it at a density that was typed in rather than measured. MembraneBuilder equilibrates one small periodic patch and lays copies of it side by side. Because the patch was simulated against its own periodic images, the copies meet exactly as the patch met those images, so no join has to relax and the density is the force field's. A membrane of 13.9 million atoms is assembled in under two seconds, its closest pair of lipid heavy atoms is the patch's own 2.68 \AA, and minimizing it takes eight steps. The equilibration is paid once per lipid composition.\\
-\textbf{Availability and implementation:} Source, tests and documentation at \href{https://github.com/glwhart/MembraneBuilder}{github.com/glwhart/MembraneBuilder}, under the MIT license. Written in Python with NumPy and SciPy. The equilibration and production runs it writes are GROMACS inputs.\\
-\textbf{Contact:} \href{mailto:glh43@byu.edu}{glh43@byu.edu}\\
-\textbf{Supplementary information:} Supplementary data are available at \textit{Bioinformatics} online."""
-
 PREAMBLE = r"""\documentclass[unnumsec,webpdf,contemporary,%s,namedate]{oup-authoring-template}
 \usepackage{graphicx}
 \begin{document}
@@ -39,7 +34,7 @@ PREAMBLE = r"""\documentclass[unnumsec,webpdf,contemporary,%s,namedate]{oup-auth
 \author[1]{Cayson J. Hamilton}
 \author[1,$\ast$]{Gus L. W. Hart}
 \address[1]{\orgdiv{Department of Physics and Astronomy}, \orgname{Brigham Young University}, \orgaddress{\state{Provo, UT 84602}, \country{United States}}}
-\corresp[$\ast$]{Corresponding author. \href{mailto:glh43@byu.edu}{glh43@byu.edu}}
+\corresp[$\ast$]{Corresponding author. \href{mailto:gus.hart@byu.edu}{gus.hart@byu.edu}}
 \abstract{%s}
 \maketitle
 """
@@ -77,7 +72,14 @@ def main():
     for head in ("Introduction", "Implementation", "Results", "Conclusion"):
         body = body.replace("\\textbf{%s}\n" % head, "\\section{%s}\n" % head)
 
-    body = body.split(r"\textbf{Supplementary information:}")[1].split("online.", 1)[1]
+    # The four labelled parts of the abstract are the start of the converted
+    # document. Take them from there rather than keeping a second copy here,
+    # which is how the note's abstract fell behind paper.typ once already.
+    front, rest = body.split(r"\textbf{Supplementary information:}", 1)
+    supp, body = rest.split("online.", 1)
+    abstract = front[front.index(r"\textbf{Summary:}"):] + \
+        r"\textbf{Supplementary information:}" + supp + "online."
+    abstract = re.sub(r"\n\s*\n", lambda m: "\\\\\n", abstract.strip())
     body, back = body.split(r"\textbf{Acknowledgements.}")
     back = r"\textbf{Acknowledgements.}" + back.split(r"\section{References}")[0]
 
@@ -86,7 +88,7 @@ def main():
     body = re.sub(r"\\includesvg\[[^]]*\]\{/figures/main\.svg\}",
                   r"\\includegraphics[width=\\linewidth]{main.pdf}", body)
 
-    doc = PREAMBLE % (args.size, ABSTRACT) + body + back + \
+    doc = PREAMBLE % (args.size, abstract) + body + back + \
         "\n\\bibliographystyle{oup-abbrvnat}\n\\bibliography{paper}\n\\end{document}\n"
     for bad, good in GLYPHS.items():
         doc = doc.replace(bad, good)
