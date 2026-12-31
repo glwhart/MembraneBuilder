@@ -5,14 +5,14 @@ The text is written and every number in it comes from our own runs, recorded wit
 
 ## Before submission
 
-- **A tagged release and an archive DOI.** Bioinformatics wants the software available for two
-  years after publication. The release is cut and the DOI minted once the numbers are final,
-  not before.
-- **Whether the paper points at `glwhart/MembraneBuilder` or `caysonjh/MembraneBuilder`.** It
-  currently points at the first, where the rewrite lives on the `rewrite` branch. If the
-  rewrite goes back as a pull request, the URL changes.
-- **Cayson's agreement to the MIT license.** The file is in the repository with both authors
-  and Brigham Young University on the copyright line.
+- **A tagged release and an archive DOI.** Done, 31 December 2026. Release `v1.0.0` is tagged
+  and released on GitHub, and the Zenodo draft 25841682 holds its source archive under the
+  reserved doi 10.5281/zenodo.25841682, which publishes at acceptance.
+- **Whether the paper points at `glwhart/MembraneBuilder` or `caysonjh/MembraneBuilder`.**
+  Settled: `glwhart/MembraneBuilder`, whose default branch is now the rewrite itself rather
+  than the program it replaced.
+- **Cayson's agreement to the MIT license.** Given, by phone, 31 December 2026, together with
+  his approval of the submission.
 - **Format: checked, it fits.** `python3 paper/make-oup.py` sets the note in Oxford's
   oup-authoring-template, which ships with TeX Live, and compiles it. At the full-page trim
   Bioinformatics uses it comes to four pages with the last one nearly empty, so there is room.

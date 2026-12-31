@@ -1,7 +1,6 @@
 # Cover letter
 
-Nothing in it is unsettled except Cayson's word on the line that says both authors have
-approved the submission.
+Nothing in it is unsettled. Cayson approved the submission by phone on 31 December 2026.
 
 The Zenodo record is a draft with a reserved DOI, as we did for the last two submissions. It
 publishes at acceptance. Reviewers who want the archived copy rather than the repository can
@@ -11,9 +10,6 @@ use the preview link, which is not in this file because the repository is public
 The preprint DOI was checked against doi.org and resolves. The letter says plainly that the
 preprint describes a different method, since the title and the method both changed in the
 rewrite and an editor who looks it up should not have to work that out.
-
-The statement that both authors have approved the submission is standard and required, so it
-needs Cayson's word before this goes.
 
 ---
 
