@@ -1,0 +1,40 @@
+name: tests
+
+# The suite has only ever been run on one machine and one Python.  The project
+# claims Python 3.10 and newer, so run it on each of those, from a clean
+# install rather than from a working copy that already has everything.
+
+on:
+  push:
+    branches: [main, rewrite]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install .[test]
+
+      - name: Run the tests
+        run: pytest -q
+
+      - name: Build a membrane from a shipped patch
+        run: |
+          membranebuilder build data/patches/pope_popg_3to1_180.pdb \
+              --size 200 -o /tmp/system.pdb
+          test -s /tmp/system.pdb
