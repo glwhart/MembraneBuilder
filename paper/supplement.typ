@@ -283,6 +283,15 @@ assemblies modeled in curved membranes. A flat bilayer is the wrong reference fo
 and the message is the one a user needs. Given the mean height of its own curved surface in
 place of zero, every one of the 13 builds and meets the three measurements of @tab:sweep.
 
+The whole set was then built a second time from a different patch, the seven to three POPC and
+cholesterol square. It is the one shipped patch where a third of the molecules carry no
+phosphorus, so the leaflet planes come from the outer heavy atoms rather than the phosphates,
+and its own closest pair is 2.62 Å rather than 2.53 Å. The outcome is the same entry for
+entry: the same 983 flat ones finished and the same 13 stopped. The closest pair is the
+patch's own 2.62 Å in 985 of the 987 that finished and 2.63 Å in the other two, never below
+it, and the closest approach runs 2.40 to 3.82 Å. What the sweep measures is therefore a
+property of the method and not of the one patch it was first run with.
+
 The files themselves needed more care than the membranes. Of the 1,000, 163 carry a side
 chain modeled in two positions, both present and told apart only by the letter in column 17
 of the atom record. Three hold an ensemble, of 10, 20 and 32 models of the whole protein.

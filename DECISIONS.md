@@ -734,3 +734,21 @@ of them. The numbers reconcile exactly with the earlier reporting: 987 = 983 + 4
 
 The supplement carries the same framing, and @tab:sweep still ranges over the 987 that
 finished, since that is the set the three measurements were taken on.
+
+## 31 December 2026: the sweep repeated from the cholesterol patch
+
+The POPC and cholesterol patch is shipped with the program and had been built exactly once. It
+is the one shipped patch where a third of the molecules carry no phosphorus, so it is the only
+one that takes the fallback path when the leaflet planes are found. Job 16955671 ran the same
+1,000 OPM entries against it, 1 h 15 min.
+
+The outcome is the same entry for entry as the POPE:POPG sweep. The same 983 flat entries
+finished, the same 12 hit the guard and the same one (7ain) was reported as resting on the
+membrane rather than crossing it. The closest pair is the patch's own 2.62 A in 985 of the 987
+that finished and 2.63 A in the other two, never below it. The closest approach runs 2.40 to
+3.82 A, with nothing under the 2.4 A cutoff. Holes cut run 3 to 2,622 lipids and the slowest
+build is 22.4 s.
+
+Two sweeps that agree entry for entry, on patches with different compositions, different
+closest pairs and different routes to the leaflet planes, say the result is a property of the
+method and not of the patch. Both result files are shipped in `validation/`.
