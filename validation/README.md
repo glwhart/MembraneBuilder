@@ -36,7 +36,7 @@ already had them, so the membrane's closest pair should be the patch's own, whic
 
 987 finished with all three right. The closest pair is the patch's own 2.53 Å in every one of
 them, and no carve left a lipid inside the 2.4 Å cutoff. The proteins run from 41 to 144,312
-atoms and the holes cut for them from 2 to 2,257 lipids; the median build takes under three
+atoms and the holes cut for them from 1 to 2,257 lipids; the median build takes under three
 seconds.
 
 The other 13 stopped and said the protein is not in the membrane and not on it. All 13 are

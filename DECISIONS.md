@@ -683,3 +683,21 @@ molecules reach further than half the 32.8 by 32.8 A box".
 This gives a second, independent reason for the patch floor already argued from the area per
 lipid, and it lands in the same place: about 60 Å across, about a hundred lipids. It is in
 the supplement and in `data/patches/README.md`.
+
+## 30 December 2026, afternoon: the sweep repeated against the fixed code
+
+Everything above was found by the first pass, which ran with the reader that took both
+alternate locations and the neighbor search that wrapped in z. The whole sweep was run again
+against the fixed code and the counts are unchanged: 0 CRASH, 0 SUSPECT, 12 GUARD, 1 RESTING,
+987 of 1,000 clean, closest lipid pair exactly 2.53 Å in all 987 and no carve inside 2.4 Å.
+The first pass is kept as `sweep1000_firstpass.out` on the cluster for the comparison.
+
+What did change is what the guard says. With the wrap gone it reports the real distance, so
+PACSIN 2 now reads 476 Å instead of 53 and Respiratory complex I 291 Å instead of 52. The
+old numbers were the distance to the wrapped image, which is the defect, and they happened to
+be over the 10 Å threshold anyway, which is why the guard fired on the right 13 structures
+for the wrong reason.
+
+Three numbers in the supplement moved with the rerun and are corrected there: the smallest
+hole is 1 lipid rather than 2, the largest approach 4.58 Å rather than 4.47, and the slowest
+build 18.5 s rather than 19.0.

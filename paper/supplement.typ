@@ -243,9 +243,9 @@ oriented along the membrane normal with its bilayer midplane at zero. The list o
 the script that builds them are in `validation/` in the repository. The dummy beads that
 mark the leaflets were stripped, the membrane was sized to the protein's own footprint plus
 40 Å up to a cap of 420 Å, and the patch was a 73.5 Å square of POPE, POPC and POPG in a five
-to three to two ratio, equilibrated under the settings above. The whole set was built in 55 min on four cores, a median of 2.7 s each and
-19.0 s for the largest. The proteins run from 41 to 144,312 atoms and the holes cut for them
-from 2 to 2,257 lipids.
+to three to two ratio, equilibrated under the settings above. The whole set was built in 55 min, one after another, a median of 2.7 s each
+and 18.5 s for the largest. The proteins run from 41 to 144,312 atoms and the holes cut for
+them from 1 to 2,257 lipids.
 
 Three things were measured on every build, each of them something a build can get wrong
 without failing.
@@ -259,7 +259,7 @@ without failing.
     table.header([*Measurement*], [*What would be wrong*], [*Range over 987*]),
     table.hline(),
     [closest pair of lipid heavy atoms], [tiling brought two lipids together at a join], [2.53 Å, every one],
-    [closest lipid atom to the protein], [the carve missed a lipid inside the cutoff], [2.40 to 4.47 Å],
+    [closest lipid atom to the protein], [the carve missed a lipid inside the cutoff], [2.40 to 4.58 Å],
     [atoms in the file against the report], [a column overflowed and atoms were lost], [equal, every one],
     table.hline(),
   ),
