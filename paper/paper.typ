@@ -61,14 +61,15 @@ Membrane protein simulations have usually included only the lipids within a few 
 the protein. Cryo-electron tomography now resolves whole secretion
 systems, pili and efflux pumps inside intact cells, and one machine of this kind may be forty
 nanometers across. A bilayer wide enough to hold the machine, with a margin so
-the protein does not see its own periodic image, needs on the order of a hundred thousand
+the protein does not see its own periodic image, needs on the order of tens of thousands of
 lipids.
 
 This work began with simulations of the _Legionella pneumophila_ Dot/Icm type IV secretion
-system (T4SS) @Dutka:2023, a complex that spans both bacterial membranes. Simulating only its outer-membrane portion took a periodic box larger than 45 nm on
-a side to keep the complex from seeing its own image, and a box taller than the membrane itself
-needs once we began pulling proteins out through it with steered molecular dynamics. The lipids
-have to go in without the overlapping atoms that crash a run.
+system (T4SS) @Dutka:2023, a complex that spans both bacterial membranes. Simulating only its outer-membrane portion took a periodic box more than 45 nm on a
+side, so that the complex would not see its own image, and held 6,884 lipids. The box also had
+to be tall. We pull the protein that plugs the channel out through the membrane with steered
+molecular dynamics, and it has to finish the pull clear of the bilayer and still surrounded by
+water. The lipids have to go in without the overlapping atoms that crash a run.
 
 The established builders handle these large sizes poorly. CHARMM-GUI is the most widely used of them,
 and it will not handle a structure file larger than 100 MB or a system over three million atoms
