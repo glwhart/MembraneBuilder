@@ -1,6 +1,9 @@
 # What the submission form asks for
 
-Everything here is settled. Cayson approved the submission by phone on 31 December 2026.
+**Submitted 31 December 2026. Manuscript ID BIOINF-2026-4596.**
+
+Everything here is settled. Cayson approved the submission by phone on 31 December 2026, and
+this file records what went in, so a revision can be prepared against it.
 
 ## The journal
 
@@ -53,3 +56,25 @@ Corresponding author: Gus L. W. Hart, gus.hart@byu.edu.
 - Post a bioRxiv v2 so the live preprint describes the method in the note. Cayson posted the
   original, so the revision goes through him.
 - Publish the Zenodo record at acceptance, with `~/mb_zenodo.py` on the cluster.
+
+## What went in, 31 December 2026
+
+Through ScholarOne, as an Applications Note in Structural bioinformatics. Manuscript ID
+**BIOINF-2026-4596**.
+
+- **Files.** `note.pdf` as Main Document, `supplement.pdf` as Supplementary Material for Review
+  and Online Publication. The LaTeX source was not uploaded; the journal wants it zipped and
+  only later.
+- **Portal keywords.** Molecular dynamics, Structural bioinformatics, Software.
+- **Counts declared.** 4 pages, 0 tables, 1 figure.
+- **Four reviewers were suggested.** Who they are belongs to the editorial process, not to a
+  public repository, so the list is in the private review queue rather than here.
+- **The software checklist.** Yes to the repository link, the installation guide and listed
+  dependencies, the test data and instructions, and the documented data sources. **No** to
+  "someone not familiar with the tool has tested its installation and use prior to submission",
+  which is true: the continuous integration installs it on four Pythons, but nobody outside the
+  authors has run it. Worth fixing before a revision.
+- **Unpublished work.** Answered no. The note cites one preprint, on the Dot/Icm T4SS, which
+  never appeared in a journal, but it is public with a DOI, so there is nothing a reviewer
+  cannot read.
+- **AI disclosure.** Gus's own statement, in the submission form and in the Acknowledgements.
